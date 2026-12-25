@@ -29,6 +29,8 @@ export function el(spec, props = {}, ...children) {
 // Show a modal. buttons: [{ label, value, primary }]. Resolves with the value.
 export function showDialog({ title, body, buttons = [{ label: 'OK', value: true, primary: true }], wide, stack = false }) {
   const dlg = document.getElementById('dialog');
+  // The browser sends "close" a bit late. If the last dialog still waits for it, finish that one now.
+  dlg.dispatchEvent(new Event('close'));
   // wide: true for a wide dialog, 'x' for an extra wide one.
   dlg.classList.toggle('wide', !!wide);
   dlg.classList.toggle('xwide', wide === 'x');
@@ -55,18 +57,18 @@ export function showDialog({ title, body, buttons = [{ label: 'OK', value: true,
   dlg.addEventListener('mousedown', noSelect, true);
   dlg.addEventListener('dblclick', noSelect, true);
   setTimeout(() => window.getSelection()?.removeAllRanges(), 0);
-  dlg.addEventListener('close', () => {
-    dlg.removeEventListener('click', swallow, true);
-    dlg.removeEventListener('mousedown', noSelect, true);
-    dlg.removeEventListener('dblclick', noSelect, true);
-  }, { once: true });
   dlg.showModal();
   return new Promise(resolve => {
-    dlg.addEventListener('close', () => {
-      const v = dlg.returnValue;
-      const hit = buttons.find(b => String(b.value) === v);
+    const onClose = () => {
+      if (dlg.open) return; // the late "close" of the dialog before this one
+      dlg.removeEventListener('close', onClose);
+      dlg.removeEventListener('click', swallow, true);
+      dlg.removeEventListener('mousedown', noSelect, true);
+      dlg.removeEventListener('dblclick', noSelect, true);
+      const hit = buttons.find(b => String(b.value) === dlg.returnValue);
       resolve(hit ? hit.value : null);
-    }, { once: true });
+    };
+    dlg.addEventListener('close', onClose);
   });
 }
 
@@ -85,6 +87,8 @@ export function roomHue(theme, k) {
 const ICONS = {
   share: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>' +
     '<line x1="8.6" y1="10.6" x2="15.4" y2="7.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="16.6"/>',
+  fullscreen: '<polyline points="4 9 4 4 9 4"/><polyline points="15 4 20 4 20 9"/><polyline points="20 15 20 20 15 20"/><polyline points="9 20 4 20 4 15"/>',
+  fullscreenExit: '<polyline points="9 4 9 9 4 9"/><polyline points="20 9 15 9 15 4"/><polyline points="15 20 15 15 20 15"/><polyline points="4 15 9 15 9 20"/>',
   expand: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>',
   shrink: '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/>',

@@ -1,6 +1,6 @@
 // Run the tests with coverage and require 100%.
 // Run: npm run coverage                  everything here: unit, browser, merge
-//      node tests/coverage.mjs unit 2/4  unit tests (tests/unit), shard 2 of 4 -> coverage/parts/unit-2
+//      node tests/coverage.mjs unit 2/16 unit tests (tests/unit), shard 2 of 16 -> coverage/parts/unit-2
 //      node tests/coverage.mjs e2e 2/4   browser tests (tests/e2e), shard 2 of 4 -> coverage/parts/e2e-2
 //      node tests/coverage.mjs merge     one report from all parts in coverage/; fails below 100%
 // The GitHub workflow runs the parts in parallel jobs and merges them at the end.
@@ -14,13 +14,22 @@ import { coverageOptions } from './coverage-options.js';
 const run = (cmd, args, env = {}) => spawnSync(cmd, args, { stdio: 'inherit', env: { ...process.env, ...env } }).status ?? 1;
 const part = name => ({ ...coverageOptions, outputDir: `coverage/parts/${name}`, reports: ['raw'] });
 
+// The campaign cases are split over all shards (see campaigns.test.js).
+// Each other test file runs in one shard.
+function unitFiles(shard) {
+  const [k, total] = shard.split('/').map(Number);
+  const cases = 'campaigns.test.js';
+  const others = readdirSync('tests/unit').filter(f => f.endsWith('.test.js') && f !== cases).sort();
+  return [cases, ...others.filter((_, i) => i % total === k - 1)].map(f => `tests/unit/${f}`);
+}
+
 async function unit(shard = '1/1') {
   const name = shard === '1/1' || !shard ? 'unit' : `unit-${shard.split('/')[0]}`;
   const dir = `coverage/parts/${name}`;
   rmSync(dir, { recursive: true, force: true });
   const status = run(
     process.execPath,
-    ['--test', 'tests/unit/*.test.js'],
+    ['--test', ...unitFiles(shard)],
     { NODE_V8_COVERAGE: `${dir}-v8`, TEST_SHARD: shard }
   );
   const report = new CoverageReport(part(name));

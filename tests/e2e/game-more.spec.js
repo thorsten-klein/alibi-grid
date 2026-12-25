@@ -29,6 +29,7 @@ test('rare clue kinds: bandits and tasks', async ({ page }) => {
   const { theme, level } = RULE_CASES.tasks;
   const trade = TRADES[level.tasks[0][0]].id; // stored tasks name the trade by its number
   const clues = [...level.clues, [0, 'bandit'], [1, 'notBandit'], [0, 'withBandit'], [1, 'task', trade], [0, 'taskEither', [trade, trade]], [1, 'noTask']];
+  await page.setViewportSize({ width: 1900, height: 1800 }); // room for all clues next to the board
   await page.goto(levelLink(theme, { ...level, clues }));
   const side = page.locator('.side');
   await expect(side).toContainText('Was a bandit.');
@@ -172,7 +173,7 @@ test('small things: undo brings notes back, flashes fade, refused fullscreen, ma
   await open(page, { pos: [-1, 6, -1, -1, -1, -1], notes: { r1: [0], 1: [0] }, nots: { 2: [1] } });
   // Undo after a change restores notes and "can't be here" notes.
   await cell(page, 7).click({ button: 'right' });
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.locator('.tools').getByRole('button', { name: 'Undo' }).click();
   await expect(cell(page, 1).locator('.mini')).toHaveText('A');
   // A flash goes away after a while.
   await cell(page, 3).click();
@@ -194,8 +195,27 @@ test('small things: undo brings notes back, flashes fade, refused fullscreen, ma
   await expect(page.getByRole('button', { name: 'Fullscreen' })).toBeVisible();
 });
 
-test('a window that gets very narrow: even the smallest zoom is too big, so the board goes to 50%', async ({ page }) => {
+test('a window that gets very narrow: the board still fits its width', async ({ page }) => {
   await open(page);
-  await page.setViewportSize({ width: 40, height: 700 });
-  await expect(page.locator('.board-frame').first()).toHaveCSS('zoom', '0.5');
+  await page.setViewportSize({ width: 150, height: 700 });
+  await expect(async () => {
+    const box = await page.locator('.board-frame').first().boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(150);
+  }).toPass({ timeout: 5000 });
+});
+
+test('a dialog that opens right after another one closed waits for its own answer', async ({ page }) => {
+  await open(page);
+  await page.evaluate(async () => {
+    const { showDialog } = await import('/js/ui.js');
+    const ask = title => showDialog({ title, body: '', buttons: [{ label: 'Yes', value: true }] });
+    window.answers = {};
+    void ask('One').then(v => { window.answers.one = v; });
+    document.getElementById('dialog').close('true');
+    void ask('Two').then(v => { window.answers.two = v; }); // before the "close" event of the first one
+  });
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.answers)).toEqual({ one: true });
+  await dialog(page).getByRole('button', { name: 'Yes' }).click();
+  await expect.poll(() => page.evaluate(() => window.answers)).toEqual({ one: true, two: true });
 });

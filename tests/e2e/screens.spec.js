@@ -135,7 +135,7 @@ test.describe('routes', () => {
 
   test('a player-made case link opens the case', async ({ page }) => {
     await page.goto(caseLink('../fixtures/manor-medium-3.json', 'manor'));
-    await expect(page.locator('.case-head h1')).toContainText('Your case');
+    await expect(page.locator('.case-campaign + h1')).toContainText('Your case');
     await expect(page.locator('.case-campaign')).toContainText('made by you');
   });
 });
@@ -203,7 +203,7 @@ test.describe('case maker', () => {
     await page.getByLabel('Hardest level').fill('0');
     await page.getByRole('button', { name: 'Generate' }).click();
     await expect(page).toHaveURL(/#\/x\//, { timeout: 30000 });
-    await expect(page.locator('.case-head h1')).toContainText('Your case');
+    await expect(page.locator('.case-campaign + h1')).toContainText('Your case');
   });
 
   test('Generate with special rules uses their campaign theme', async ({ page }) => {

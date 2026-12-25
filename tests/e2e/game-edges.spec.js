@@ -64,18 +64,34 @@ test.describe('mouse drags', () => {
   test('the drag ghost scrolls the page near the edges; a cancelled drag does nothing', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 500 });
     await open(page);
-    await person(page, 'Victor').scrollIntoViewIfNeeded();
-    const tok = await person(page, 'Victor').locator('.token').boundingBox();
+    // In this small window the people are in the rules dialog. The drag closes it.
+    await page.locator('.rules-fab').click();
+    const victor = page.locator('#dialog li.person', { hasText: 'Victor' }).locator('.person-head .token');
+    await victor.scrollIntoViewIfNeeded();
+    const tok = await victor.boundingBox();
     await page.mouse.move(...mid(tok));
     await page.mouse.down();
     await page.mouse.move(tok.x + 30, 480, { steps: 4 }); // near the bottom edge
     await expect(page.locator('.drag-ghost.victim')).toBeVisible();
-    await page.waitForTimeout(200);
+    const top = () => page.evaluate(() => window.scrollY);
+    await expect.poll(top).toBeGreaterThan(0);
     await page.mouse.move(tok.x + 30, 10, { steps: 4 }); // near the top edge
-    await page.waitForTimeout(200);
+    await expect.poll(top).toBe(0);
     await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true })));
     await expect(page.locator('.drag-ghost')).toHaveCount(0);
     await page.mouse.up();
+  });
+
+  test('a drag that ends on the same person does not select them', async ({ page }) => {
+    await open(page);
+    const alma = person(page, 'Alma');
+    await page.mouse.move(...mid(await alma.locator('.person-head .token').boundingBox()));
+    await page.mouse.down();
+    await page.mouse.move(...mid(await alma.locator('.person-name').boundingBox()), { steps: 4 });
+    await expect(page.locator('.drag-ghost')).toBeVisible();
+    await page.mouse.up();
+    await expect(page.locator('.drag-ghost')).toHaveCount(0);
+    await expect(alma).not.toHaveClass(/sel/);
   });
 
   test('a cell counts once; moving inside it again does not count it twice', async ({ page }) => {
@@ -135,15 +151,18 @@ test.describe('state', () => {
       for (let k = 0; k < 205; k++) c().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     });
     let undos = 0;
-    const undo = page.getByRole('button', { name: 'Undo' });
+    const undo = page.locator('.tools').getByRole('button', { name: 'Undo' });
     while (await undo.isEnabled()) { await page.evaluate(() => document.querySelector('[aria-label="Undo"]').click()); undos++; }
     expect(undos).toBe(200);
   });
 
-  test('a saved zoom that is not on the list falls back to 100%', async ({ page }) => {
+  test('a saved zoom that is not on the list falls back to the largest size that fits', async ({ page }) => {
     await seedStorage(page, { settings: { zoom: 7 } });
     await open(page);
-    await expect(page.locator('.board-frame').first()).toHaveCSS('zoom', '1');
+    const width = async () => (await page.locator('.board-frame').first().boundingBox()).width;
+    const shown = await width();
+    await page.getByRole('button', { name: '↺ Reset' }).click(); // back to the default
+    expect(await width()).toBeCloseTo(shown, 0);
   });
 
   test('a solved case: row boxes do not open', async ({ page }) => {
@@ -183,7 +202,7 @@ test.describe('odd cases', () => {
 
   test('a case the hints can not solve step by step: no badge, and "similar" leaves the difficulty', async ({ page }) => {
     await open(page, null, { ...LEVEL, tries: -1 });
-    await expect(page.locator('.case-head .difficulty')).toHaveCount(0);
+    await expect(page.locator('.case-campaign + h1 .difficulty')).toHaveCount(0);
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     await page.evaluate(() => document.getElementById('dialog').close('similar'));
     await expect(page.locator('.maker-status')).toContainText('of your last case are set');
@@ -224,12 +243,12 @@ test.describe('odd cases', () => {
   test('a link to an old case without a stored difficulty works it out', async ({ page }) => {
     const { tries, hard, hardest, steps, ...old } = LEVEL;
     await page.goto(levelLink('manor', old));
-    await expect(page.locator('.case-head .difficulty')).toHaveAttribute('title', /"what if" step/);
-    await expect(page.locator('.case-head .difficulty')).toHaveAttribute('title', /hard step/);
+    await expect(page.locator('.case-campaign + h1 .difficulty')).toHaveAttribute('title', /"what if" step/);
+    await expect(page.locator('.case-campaign + h1 .difficulty')).toHaveAttribute('title', /hard step/);
     // An old link the hints can not solve step by step (one clue only): no badge.
     await page.goto(levelLink('manor', { ...old, clues: old.clues.slice(0, 1) }));
-    await expect(page.locator('.case-head h1')).toBeVisible();
-    await expect(page.locator('.case-head .difficulty')).toHaveCount(0);
+    await expect(page.locator('.case-campaign + h1')).toBeVisible();
+    await expect(page.locator('.case-campaign + h1 .difficulty')).toHaveCount(0);
   });
 });
 

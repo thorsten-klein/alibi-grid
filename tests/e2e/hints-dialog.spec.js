@@ -40,7 +40,7 @@ test('apply: a fact crosses out cells, then → works out the next step', async 
   await closeDialog(page);
   await expect(cell(page, 11).locator('.mark')).toHaveText('✕'); // F2: a window
   // Apply is one step for Undo.
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.locator('.tools').getByRole('button', { name: 'Undo' }).click();
   await expect(cell(page, 11).locator('.mark')).toHaveCount(0);
 });
 

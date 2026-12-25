@@ -301,7 +301,7 @@ test.describe('pointer gestures', () => {
 test.describe('undo, reset and options', () => {
   test('undo and redo', async ({ page }) => {
     await open(page);
-    const undo = page.getByRole('button', { name: 'Undo' }), redo = page.getByRole('button', { name: 'Redo' });
+    const undo = page.locator('.tools').getByRole('button', { name: 'Undo' }), redo = page.locator('.tools').getByRole('button', { name: 'Redo' });
     await expect(undo).toBeDisabled();
     await cell(page, 0).click({ button: 'right' });
     await undo.click();
@@ -338,7 +338,7 @@ test.describe('undo, reset and options', () => {
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     await page.evaluate(() => document.getElementById('dialog').close('new'));
     await expect.poll(() => page.url(), { timeout: 60000 }).not.toBe(before);
-    await expect(page.locator('.case-head h1')).toContainText('Your case');
+    await expect(page.locator('.case-campaign + h1')).toContainText('Your case');
   });
 
   test('every option switches, and Reset brings the defaults back', async ({ page }) => {

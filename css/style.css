@@ -258,16 +258,24 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   /* Room for the labels and the note lanes next to the board. */
   --board: min(calc((100vw - 32px - 1.6rem - 12px) * var(--n) / (var(--n) + 1)), 600px);
   display: grid;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-@media (min-width: 900px) {
-  .game {
-    --board: min(calc(56vw * var(--n) / (var(--n) + 1)), calc(100vh - 260px), 620px);
-    grid-template-columns: auto minmax(300px, 1fr);
-    align-items: start;
+/* Landscape: the board has the full height below the top bar.
+   Title, tools, rules and people are in a column on its right. */
+@media (orientation: landscape) {
+  .game { --board: min(calc(56vw * var(--n) / (var(--n) + 1)), max(240px, calc(100vh - 200px)), 620px); }
+  .game:not(.maxed) {
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(300px, 28vw, 440px);
+    column-gap: 24px;
   }
-  .side { max-height: calc(100vh - 100px); overflow: auto; position: sticky; top: 84px; }
+  .game:not(.maxed) > .board-side { grid-area: 1 / 1 / 4 / 2; min-height: calc(100vh - 84px); min-height: calc(100svh - 84px); }
+  .game:not(.maxed) > .case-head { grid-area: 1 / 2; margin-bottom: 10px; font-size: 0.92rem; }
+  .game:not(.maxed) > .tools { grid-area: 2 / 2; margin: 0 0 12px; }
+  .game:not(.maxed) > .side { grid-area: 3 / 2; overflow: auto; contain: size; } /* scrolls on its own */
+  .game:not(.maxed) > .more { grid-area: 4 / 1 / 5 / -1; }
+  /* Wide windows: use the width. */
+  #app:has(.board-side) { max-width: 1700px; }
 }
 
 /* ---------- board ---------- */
@@ -494,22 +502,22 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   display: grid;
   place-items: center;
   /* From the cell size, not %, so walls around a cell do not shrink it. */
-  width: calc(var(--cell) * 0.74);
-  height: calc(var(--cell) * 0.74);
-  border-radius: 22%;
+  width: calc(var(--cell) * 0.86);
+  height: calc(var(--cell) * 0.86);
+  border-radius: 18%;
   background: var(--furn);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16), 0 4px 8px rgba(0, 0, 0, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-  font-size: 0.66em;
+  font-size: 1.28em; /* the emoji fills its tile */
 }
 .obj.seal, .obj.work {
   display: grid;
   place-items: center;
-  width: 68%;
-  height: 68%;
+  width: 82%;
+  height: 82%;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.4), transparent 70%);
   box-shadow: inset 0 0 0 2px var(--grain2), inset 0 2px 5px rgba(0, 0, 0, 0.18);
-  font-size: 0.56em;
+  font-size: 0.95em;
 }
 .obj.work { border-radius: 20%; box-shadow: none; border: 2px dashed var(--grain2); }
 .cell.busy .obj {
@@ -522,7 +530,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   background: none;
   box-shadow: none;
   filter: none;
-  font-size: 0.36em;
+  font-size: 0.46em;
   z-index: 1;
 }
 
@@ -788,7 +796,10 @@ dialog.xwide { width: min(1040px, calc(100vw - 24px)); }
 
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 14px 0 10px; }
 
-.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.undo-row { flex: 1 0 100%; display: flex; gap: 8px; }
+.undo-row .btn { min-height: 36px; }
+@media (orientation: portrait) { .tools { row-gap: 6px; } }
+.segmented { align-self: flex-start; display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
 .segmented button {
   min-height: 40px;
   padding: 0 14px;
@@ -950,6 +961,13 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* E-book readers (main.js sets the class): nothing moves. */
+html.eink *, html.eink *::before, html.eink *::after { animation: none !important; transition: none !important; }
+/* No soft shadows: they look like grey stains there. */
+html.eink .hero-logo { filter: none; }
+html.eink :is(.campaign-card, dialog, .zoom-box button, .zoom-max, .btn.generate, .rules-fab, .maker-status, .drag-ghost) { box-shadow: none; }
+html.eink .campaign-card:hover { transform: none; }
+
 /* ---------- zoom ---------- */
 
 /* Zoom buttons right below the bottom left corner of each board. */
@@ -958,7 +976,7 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
   gap: 0.3rem;
   margin: 6px 0 0 1.6rem;
 }
-.zoom-box button {
+.zoom-box button, .zoom-max {
   display: grid;
   place-items: center;
   width: 34px;
@@ -972,7 +990,7 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
   opacity: 0.85;
   cursor: pointer;
 }
-.zoom-box button:hover:not(:disabled) { opacity: 1; }
+.zoom-box button:hover:not(:disabled), .zoom-max:hover { opacity: 1; }
 .zoom-box button:disabled { opacity: 0.35; cursor: default; }
 .zicon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
@@ -989,6 +1007,38 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
   .topbar .back { order: 0; }
   .topbar .fs { order: 2; }
   .topbar > :not(.back):not(.topbar-title):not(.fs) { order: 3; }
+}
+
+/* Landscape: the case title is in the top bar, next to the logo. */
+.topbar.with-case .topbar-title { flex: none; margin-right: 0; font-size: 1.5rem; white-space: nowrap; }
+.bar-case { flex: 1 1 0; min-width: 0; padding-left: 12px; margin-left: 6px; border-left: 1px solid var(--line); }
+.bar-case > * { overflow: hidden; margin: 0; white-space: nowrap; text-overflow: ellipsis; }
+.bar-case .case-campaign { font-size: 0.72rem; line-height: 1.2; }
+.bar-case h1 { font-size: 1.25rem; line-height: 1.3; }
+.bar-case small { font-family: var(--sans); font-size: 0.85rem; font-weight: 400; color: var(--muted); }
+@media (orientation: landscape) and (max-width: 1000px) {
+  .topbar.with-case .wide-only { display: none; }
+  .topbar.with-case .narrow-only { display: inline-grid; }
+  .topbar.with-case { gap: 4px; }
+  .topbar.with-case .topbar-title { font-size: 1.05rem; }
+  .topbar.with-case .bar-logo { width: 30px; height: 30px; margin-right: 5px; }
+  .bar-case { padding-left: 8px; margin-left: 4px; }
+  .topbar.with-case .btn { min-height: 36px; padding-inline: 10px; }
+  .topbar.with-case .btn.icon { width: 36px; padding: 0; }
+  .bar-case h1 { font-size: 0.95rem; }
+  .bar-case small { font-size: 0.72rem; }
+  .bar-case .difficulty { padding: 0 6px; font-size: 0.65rem; }
+  .bar-case .case-campaign { font-size: 0.65rem; }
+}
+
+/* Low screens (a phone on its side): a low top bar and board heading, so the board gets the room. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar.with-case { margin-bottom: 4px; padding-block: 5px 4px; }
+  .topbar.with-case .btn { min-height: 32px; }
+  .topbar.with-case .btn.icon { width: 32px; }
+  .game:not(.maxed) .board-title { font-size: 1rem; }
+  .game:not(.maxed) .board-head { margin-bottom: 0; }
+  .game:not(.maxed) .board-head button { width: 28px; height: 28px; }
 }
 
 /* ---------- make your own case ---------- */
@@ -1189,6 +1239,8 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
   font: 800 2.1rem/1.15 var(--serif);
 }
 .case-campaign { margin: 0 0 2px; color: var(--accent); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.case-campaign a { color: inherit; text-decoration: none; }
+.case-campaign a:hover { text-decoration: underline; }
 .btn.back .icon { width: 20px; height: 20px; }
 
 
@@ -1294,10 +1346,121 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
 
 .legend-title { margin: 14px 0 6px; font-size: 0.95rem; }
 
-/* Narrow pages: the people list comes first, above the board. */
-@media (max-width: 899px) {
-  .game > .side { order: -1; }
+/* A floating button opens the rules and people in a dialog. */
+.rules-fab {
+  display: none;
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  min-height: 56px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 1.1rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
 }
+/* Portrait and narrow screens: only the board, no people column. */
+@media (orientation: portrait), (max-width: 899px) {
+  .game { padding-bottom: 80px; } /* so the button never hides the last lines */
+  .game > .side { display: none; }
+  .rules-fab { display: inline-flex; }
+}
+/* The rules column would have to scroll: only the button is there (game.js sets the class). */
+.game.tight .rules-fab { display: inline-flex; }
+.game.tight > .side { display: none; }
+/* Messages always show on screen, left of the button. */
+.game .flash.show {
+  position: fixed;
+  inset: auto auto calc(16px + env(safe-area-inset-bottom, 0px)) 16px;
+  z-index: 30;
+  max-width: min(420px, calc(100vw - 166px));
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  pointer-events: none;
+}
+
+/* Max mode: only the title, one board, the tools, Submit and Rules fill the window (game.js sets the board size). */
+.game.maxed {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  padding: 8px max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
+  overflow: hidden;
+  background: var(--bg);
+}
+.game.maxed > .side, .game.maxed > .more, .game.maxed .board-side > :not(.max-on), .game.maxed .board-title { display: none; }
+/* The first line of the title leaves room for the buttons at the top right. */
+.game.maxed .case-head { flex: none; margin: 0 0 6px; padding: 0 4px; }
+.game.maxed .case-campaign { min-height: 34px; margin: 0; padding: 7px 130px 0 0; }
+.game.maxed .story, .case-hint { margin: 4px 0 0; font-size: 0.92rem; }
+.game.maxed .story[hidden] { display: none; }
+.case-hint { color: var(--muted); font-style: italic; }
+.game.maxed .board-head { position: absolute; top: 8px; right: max(8px, env(safe-area-inset-right, 0px)); margin: 0; }
+.game.maxed .board-head .zoom-max { margin-left: -7px; } /* as close as the zoom buttons */
+.game.maxed .board-side { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.max-scroll { flex: 1; min-height: 0; overflow: auto; }
+.game.maxed .tools {
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  margin: 8px 150px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+.game.maxed .segmented { align-self: center; }
+.game.maxed .undo-row { justify-content: center; }
+.game.maxed .tools .submit { min-height: 56px; padding-inline: 28px; }
+.game.maxed .rules-fab { display: inline-flex; }
+/* Phones: the tool switch above, Submit next to Rules. */
+@media (max-width: 760px) {
+  .game.maxed .tools { margin-inline: 0; }
+  .game.maxed .segmented { margin-inline: calc(50% - 160px); }
+  .game.maxed .tools .submit { margin-right: auto; }
+}
+/* Messages show on top, left of the buttons. */
+.game.maxed .flash { position: fixed; inset: 8px auto auto 8px; min-height: 0; margin: 0; }
+
+/* Landscape: the board has the full height, everything else is in a column on its right.
+   Not on almost square windows: there the board is bigger with the tools below. */
+@media (min-aspect-ratio: 4/3) {
+  .game.maxed {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 310px;
+    column-gap: 8px;
+  }
+  .game.maxed .board-side { grid-area: 1 / 1 / -1 / 2; margin-bottom: 8px; }
+  .game.maxed .case-head { grid-area: 1 / 2; }
+  .game.maxed .flash { grid-area: 2 / 2; position: static; align-self: end; justify-self: start; }
+  /* The tool switch above, Submit next to Rules. */
+  .game.maxed .tools { grid-area: 3 / 2; margin: 8px 0 calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .game.maxed .segmented { margin-inline: 0; }
+  .game.maxed .tools .submit { margin-right: auto; }
+}
+@media (max-height: 500px) {
+  .game.maxed .case-head h1 { font-size: 1.3rem; }
+  .game.maxed .story, .game.maxed .case-hint { font-size: 0.85rem; line-height: 1.35; }
+}
+
+/* A long dialog: its close button stays in view. */
+.rules-dialog .dialog-x { position: sticky; float: right; top: 12px; z-index: 5; }
+/* Rules in max mode and landscape: 90% of the window, people in two columns, little space around things. */
+dialog.rules-big { width: 90vw; height: 90vh; max-width: none; max-height: none; }
+.rules-big .dialog-body { padding: 12px 14px; }
+.rules-big .dialog-body h2 { margin-bottom: 6px; }
+.rules-big .hint, .rules-big .dialog-buttons { display: none; } /* × closes it */
+.rules-big .rules-box { padding: 6px 12px; margin-bottom: 8px; }
+.rules-big .people { display: block; columns: 2; column-gap: 8px; }
+.rules-big .person { break-inside: avoid; margin-bottom: 5px; }
+.rules-big .person-head { padding-block: 5px 3px; }
+.rules-big .person-zoom { top: 4px; right: 4px; }
+.rules-big .tag { display: none; } /* the victim has a skull line below */
+.rules-big .dialog-x { top: 6px; width: 28px; height: 28px; }
+.rules-big .clues { padding: 0 8px 4px 10px; font-size: 0.88rem; }
 
 .board-title { margin: 0 0 4px; }
 
@@ -1320,12 +1483,12 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
 .obj.task {
   display: grid;
   place-items: center;
-  width: 68%;
-  height: 68%;
+  width: 82%;
+  height: 82%;
   border-radius: 50%;
   border: 2.5px dotted var(--grain2);
   background: radial-gradient(circle, rgba(255, 255, 255, 0.45), transparent 70%);
-  font-size: 0.56em;
+  font-size: 0.95em;
 }
 .key-icon.task { border-radius: 50%; border: 2px dotted var(--grain2); }
 
@@ -1479,10 +1642,15 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
 .board-frame.view-only { grid-template-rows: 1.4rem var(--board) 0; }
 
 /* Board heading with its zoom buttons next to it. */
-.board-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.board-head { display: flex; align-items: center; gap: 5px 12px; box-sizing: border-box; margin-bottom: 4px; }
 .board-head .board-title { margin: 0; }
 .board-head .zoom-box { margin: 0; }
 .board-head.second { margin-top: 18px; }
+.zoom-max .icon { width: 18px; height: 18px; }
+/* The board stands in the middle, its maximize button at the top right corner (game.js sets the widths). */
+.board-side .board-frame { max-width: none; margin-inline: auto; }
+.board-side .board-head { margin-inline: auto; }
+.board-head .zoom-max { margin-left: auto; }
 
 /* Split view: the placing board is a plain sheet. White cells; blocked cells stay hatched. */
 .board-frame.plain .cell { background-color: var(--surface); }
@@ -1531,8 +1699,8 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
 .cell .obj.pair-h, .cell .obj.pair-v,
 .cell.busy .obj.pair-h, .cell.busy .obj.pair-v {
   position: absolute;
-  left: calc(var(--cell) * 0.13);
-  top: calc(var(--cell) * 0.13);
+  left: calc(var(--cell) * 0.07);
+  top: calc(var(--cell) * 0.07);
   right: auto;
   bottom: auto;
   display: grid;
@@ -1540,13 +1708,13 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
   border-radius: calc(var(--cell) * 0.16);
   background: var(--furn);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16), 0 4px 8px rgba(0, 0, 0, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-  font-size: calc(var(--cell) * 0.37);
+  font-size: calc(var(--cell) * 0.64);
   z-index: 1;
   transform: none;
   pointer-events: none; /* clicks go to the cell below, not always to the first cell */
 }
-.cell .obj.pair-h, .cell.busy .obj.pair-h { width: calc(var(--cell) * 1.74); height: calc(var(--cell) * 0.74); }
-.cell .obj.pair-v, .cell.busy .obj.pair-v { width: calc(var(--cell) * 0.74); height: calc(var(--cell) * 1.74); }
+.cell .obj.pair-h, .cell.busy .obj.pair-h { width: calc(var(--cell) * 1.86); height: calc(var(--cell) * 0.86); }
+.cell .obj.pair-v, .cell.busy .obj.pair-v { width: calc(var(--cell) * 0.86); height: calc(var(--cell) * 1.86); }
 /* Person dialog: ✓ and ✕ on the board are 50% opaque. */
 .person-board .pmark { opacity: 0.5; }
 

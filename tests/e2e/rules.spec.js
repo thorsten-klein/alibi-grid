@@ -10,11 +10,14 @@ const closeDialog = page => page.evaluate(() => document.getElementById('dialog'
 // Each test clicks through a whole case and its story: give it time (more with coverage on).
 test.describe.configure({ timeout: 120000 });
 
+// A tall window: all rules and people fit next to the board, in every case.
+test.use({ viewport: { width: 1900, height: 1800 } });
+
 for (const name of Object.keys(RULE_CASES)) {
   test(`${name}: rules, legend, people, hints and results`, async ({ page }) => {
     const { level } = RULE_CASES[name];
     await page.goto(ruleLink(name));
-    await expect(page.locator('.case-head h1')).toContainText('Your case');
+    await expect(page.locator('.case-campaign + h1')).toContainText('Your case');
     // Special rules and case facts, with their "Show" links.
     if (level.rules?.length) await expect(page.locator('.rules-box h3').first()).toHaveText('Special rules');
     for (const link of await page.locator('.rules-box .ref').all()) {
