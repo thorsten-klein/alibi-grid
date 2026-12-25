@@ -6,6 +6,7 @@ import { blockingSet, colName, RANKS, COURT, GLYPHS, SEA, LAWFUL, tradeById, rul
 import { clueState, murdererOf, victimIndex, factCells, CELL_FACTS, featureCells, compareText } from './rules.js';
 import { deduce, caseScore } from './hints.js';
 import { loadLevel, saveLevel, levelKey, isClosed, getSetting, setSetting } from './storage.js';
+import { qrCode } from './qr.js';
 import { el, showDialog, personColor, roomHue, icon, copyText, encodeData, logo, difficultyBadge, windowLine, sofaPairs, SVG_NS } from './ui.js';
 
 export function showHelp() {
@@ -109,6 +110,37 @@ function copyField(label, value, status) {
           status.textContent = ok ? 'Copied to clipboard.' : 'Copy failed. The text is selected: copy it by hand.';
         },
       }, icon('copy'))));
+}
+
+// A picture of a QR code, black on white with a light edge, so cameras find it.
+function qrPicture(cells) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'qr-code');
+  svg.setAttribute('viewBox', `-4 -4 ${cells.length + 8} ${cells.length + 8}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'QR code of the link');
+  const dark = cells.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ''))).join('');
+  svg.innerHTML = `<path d="${dark}"/>`;
+  return svg;
+}
+
+// One QR code, and two buttons to pick its link: [[label, link], ...].
+function qrBox(links) {
+  const place = el('div.qr-place');
+  const buttons = links.map(([label, link]) => el('button', { type: 'button', onclick: e => show(e.currentTarget, link) }, label));
+  function show(button, link) {
+    for (const b of buttons) {
+      b.classList.toggle('on', b === button);
+      b.setAttribute('aria-pressed', String(b === button));
+    }
+    const cells = qrCode(link);
+    place.replaceChildren(cells ? qrPicture(cells) : el('p.hint', {}, 'This link is too long for a QR code. Copy it instead.'));
+  }
+  show(buttons[0], links[0][1]);
+  return el('div.qr-box', {},
+    el('p', {}, 'Or scan the QR code with a phone:'),
+    el('div.segmented', { role: 'group', 'aria-label': 'Link in the QR code' }, buttons),
+    place);
 }
 
 // custom: { id, data } for a player-made case. It has no campaign.
@@ -1184,6 +1216,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
         copyField('Empty board', shareUrl(false), status),
         copyField('Your board (people, crosses and notes)', shareUrl(true), status),
         status,
+        qrBox([['Empty board', shareUrl(false)], ['Your board', shareUrl(true)]]),
       ],
       buttons: [{ label: 'Close', value: true, primary: true }],
     });

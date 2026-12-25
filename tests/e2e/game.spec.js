@@ -528,6 +528,23 @@ test.describe('submit', () => {
 });
 
 test.describe('share and help', () => {
+  test('share shows a QR code of the link you pick; a link can be too long', async ({ page }) => {
+    await open(page, { pos: [5, -1, -1, -1, -1, -1] });
+    await page.getByRole('button', { name: 'Share this case' }).click();
+    const code = dialog(page).locator('.qr-code');
+    const button = name => dialog(page).getByRole('button', { name, exact: true });
+    const picture = () => code.locator('path').getAttribute('d');
+    await expect(button('Empty board')).toHaveAttribute('aria-pressed', 'true');
+    const empty = await picture();
+    await button('Your board').click();
+    await expect(button('Your board')).toHaveAttribute('aria-pressed', 'true');
+    expect(await picture()).not.toBe(empty);
+    await page.goto(`/index.html?${'x'.repeat(3000)}#/c/manor/0`);
+    await page.getByRole('button', { name: 'Share this case' }).click();
+    await expect(dialog(page)).toContainText('This link is too long for a QR code.');
+    await expect(code).toHaveCount(0);
+  });
+
   test('share offers two links that copy', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await open(page, { pos: [5, -1, -1, -1, -1, -1] });

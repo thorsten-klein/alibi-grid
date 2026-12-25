@@ -695,6 +695,12 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 
 .icon { display: inline-grid; place-items: center; width: 20px; height: 20px; }
 .icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* QR code in the share dialog. A long link makes small squares, so it is as big as fits. */
+.qr-box { display: grid; justify-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.qr-box p { margin: 0; }
+.qr-box .segmented { width: min(100%, 280px); }
+.qr-place { width: min(100%, 380px); }
+.qr-code { display: block; width: 100%; background: #fff; fill: #000; shape-rendering: crispEdges; }
 .share-field { display: grid; gap: 4px; margin-bottom: 12px; font-size: 0.85rem; color: var(--muted); }
 .field-with-copy { display: flex; gap: 6px; align-items: stretch; }
 .field-with-copy textarea {
