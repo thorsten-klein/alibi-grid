@@ -8,7 +8,7 @@ import { openHints, caseLink } from './helpers.js';
 async function storyStep(page, k) {
   await page.goto(caseLink('../fixtures/manor-medium-3.json', 'manor'));
   await openHints(page);
-  await page.getByRole('button', { name: '📖 Show full deduction story' }).click();
+  await page.getByRole('button', { name: 'Show full deduction story' }).click();
   for (let j = 1; j < k; j++) await page.getByRole('button', { name: 'Next →' }).click();
   await expect(page.locator('#dialog .hint-count')).toContainText(`Step ${k} of`);
 }

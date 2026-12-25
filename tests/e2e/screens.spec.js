@@ -5,7 +5,7 @@ import { seedStorage, caseLink, caseKey } from './helpers.js';
 import { THEMES } from '../../js/themes.js';
 
 // A rule or fact card on the case maker (its checkbox is hidden: click the card).
-const card = (page, text) => page.locator('label.rule-card', { hasText: text });
+const card = (page, text) => page.locator('label.rule-card', { has: page.locator('.rule-card-title', { hasText: text }) });
 
 test.describe('home', () => {
   test('shows every campaign with one progress bar per group, and the case maker', async ({ page }) => {
@@ -170,14 +170,14 @@ test.describe('case maker', () => {
 
   test('rule and fact cards toggle and are kept; random picks some', async ({ page }) => {
     await page.goto('/index.html#/make');
-    await card(page, '👑 Ranks').click();
+    await card(page, 'Ranks').click();
     await page.reload();
-    await expect(card(page, '👑 Ranks').locator('input')).toBeChecked();
-    await card(page, '👑 Ranks').click();
-    await expect(card(page, '👑 Ranks').locator('input')).not.toBeChecked();
+    await expect(card(page, 'Ranks').locator('input')).toBeChecked();
+    await card(page, 'Ranks').click();
+    await expect(card(page, 'Ranks').locator('input')).not.toBeChecked();
     for (let k = 0; k < 5; k++) {
-      await page.getByRole('button', { name: '🎲 Random' }).first().click();
-      await page.getByRole('button', { name: '🎲 Random' }).nth(1).click();
+      await page.getByRole('button', { name: 'Random' }).first().click();
+      await page.getByRole('button', { name: 'Random' }).nth(1).click();
     }
     const picked = await page.locator('.maker-rules').first().locator('input:checked').count();
     expect(picked).toBeGreaterThanOrEqual(1);
@@ -209,7 +209,7 @@ test.describe('case maker', () => {
   test('Generate with special rules uses their campaign theme', async ({ page }) => {
     await page.goto('/index.html#/make');
     await page.getByLabel('Board size').selectOption('5');
-    await card(page, '👑 Ranks').click();
+    await card(page, 'Ranks').click();
     await page.getByRole('button', { name: 'Generate' }).click();
     await expect(page.locator('.case-campaign')).toContainText('Ravenhold Castle', { timeout: 60000 });
   });
@@ -260,7 +260,7 @@ test.describe('more maker and route paths', () => {
       await seedStorage(page, { settings: { makerRules: rule } });
       await page.goto('/index.html#/make');
       await page.reload();
-      for (let k = 0; k < 30; k++) await page.getByRole('button', { name: '🎲 Random' }).nth(1).click();
+      for (let k = 0; k < 30; k++) await page.getByRole('button', { name: 'Random' }).nth(1).click();
       if (!rule.length) await expect(card(page, 'Apart').locator('input')).not.toBeChecked();
     }
   });

@@ -37,12 +37,12 @@ for (const name of Object.keys(RULE_CASES)) {
     for (const r of await page.locator('li.person .ref').all()) await r.click();
     // Hints: next step, then the whole story to the end.
     await openHints(page);
-    await page.getByRole('button', { name: '📖 Show full deduction story' }).click();
+    await page.getByRole('button', { name: 'Show full deduction story' }).click();
     const next = page.locator('#dialog .hint-nav button', { hasText: 'Next →' });
     await expect(next).toBeVisible();
     while (await next.isEnabled()) await next.click();
     await expect(page.locator('#dialog .hint-text.done')).toBeVisible();
-    await page.getByRole('button', { name: '🔑 Show final solution' }).click();
+    await page.getByRole('button', { name: 'Show final solution' }).click();
     await page.locator('dialog.solution-dialog .btn.primary').click();
     await closeDialog(page);
     // A wrong board (everyone one row down) and the result boards.

@@ -1,6 +1,9 @@
 // Small DOM helpers.
 
 import { DIFFICULTY, difficultyIndex } from './generator.js';
+import { ICON_ART, iconKey, splitIcons } from './icons.js';
+
+const SVG = 'http://www.w3.org/2000/svg';
 
 // Props and children that el() leaves out.
 const isEmpty = v => v === undefined || v === null || v === false;
@@ -16,13 +19,52 @@ function setProp(node, k, v) {
   else node.setAttribute(k, v);
 }
 
+// Each picture is in the page once, as a <symbol> in a hidden svg. All places reuse it.
+let art = null;
+const artIds = new Map(); // icon key -> '#id' of its symbol
+// The link to the picture of an emoji. Adds the picture on its first use.
+export function iconRef(emoji) {
+  const key = iconKey(emoji);
+  if (!artIds.has(key)) {
+    if (!art) {
+      art = document.createElementNS(SVG, 'svg');
+      art.setAttribute('class', 'icon-art');
+      art.setAttribute('aria-hidden', 'true');
+      document.body.append(art);
+    }
+    const symbol = document.createElementNS(SVG, 'symbol');
+    symbol.id = `art-${artIds.size}`;
+    for (const [k, v] of Object.entries({
+      viewBox: '0 0 24 24', fill: 'none', stroke: '#33271f', 'stroke-width': 1.3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+    })) symbol.setAttribute(k, v);
+    symbol.innerHTML = ICON_ART[key];
+    art.append(symbol);
+    artIds.set(key, `#${symbol.id}`);
+  }
+  return artIds.get(key);
+}
+
+// Our own picture for an emoji, as big as the text around it.
+function emojiIcon(key) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('class', 'emo');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(SVG, 'use');
+  use.setAttribute('href', iconRef(key));
+  svg.append(use);
+  return svg;
+}
+
+// Children for el(): emojis in a text become pictures.
+const withIcons = c => (typeof c === 'string' ? splitIcons(c).map(x => x.text ?? emojiIcon(x.icon)) : [c]);
+
 // el('div.card', { onclick }, child, 'text', ...)
 export function el(spec, props = {}, ...children) {
   const [tag, ...classes] = spec.split('.');
   const node = document.createElement(tag);
   if (classes.length) node.className = classes.join(' ');
   for (const [k, v] of Object.entries(props)) if (!isEmpty(v)) setProp(node, k, v);
-  for (const c of children.flat()) if (!isEmpty(c)) node.append(c);
+  for (const c of children.flat()) if (!isEmpty(c)) node.append(...withIcons(c));
   return node;
 }
 

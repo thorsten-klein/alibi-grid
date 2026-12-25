@@ -122,7 +122,7 @@ test('a step that changes nothing on the board is told first, then the next one'
 test('story: back, next, and back to the next step', async ({ page }) => {
   await open(page);
   await openHints(page);
-  await page.getByRole('button', { name: '📖 Show full deduction story' }).click();
+  await page.getByRole('button', { name: 'Show full deduction story' }).click();
   await page.getByRole('button', { name: 'Next →' }).click();
   await expect(page.locator('#dialog .hint-count')).toHaveText(/^Step 2 of/);
   await page.getByRole('button', { name: '← Back', exact: true }).click();
@@ -130,10 +130,10 @@ test('story: back, next, and back to the next step', async ({ page }) => {
   await page.getByRole('button', { name: '← Back to my next step' }).click();
   await expect(page.locator('#dialog .hint-count')).toHaveText(/Your next step/);
   // The story is worked out once: open it again.
-  await page.getByRole('button', { name: '📖 Show full deduction story' }).click();
+  await page.getByRole('button', { name: 'Show full deduction story' }).click();
   await expect(page.locator('#dialog .hint-count')).toHaveText(/^Step 1 of/);
   // The final solution closes with a click on its backdrop too.
-  await page.getByRole('button', { name: '🔑 Show final solution' }).click();
+  await page.getByRole('button', { name: 'Show final solution' }).click();
   await page.mouse.click(3, 3);
   await expect(page.locator('dialog.solution-dialog')).toHaveCount(0);
 });

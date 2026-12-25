@@ -5,6 +5,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { THEMES } from '../js/themes.js';
+import { caseId } from '../js/levelCodec.js';
 
 // The folder of a theme's level files.
 export const themeDir = id => new URL(`../levels/${id}/`, import.meta.url);
@@ -30,7 +31,7 @@ export function readCampaigns() {
   }));
 }
 
-// The text of js/levels.js.
+// The text of js/levels.js. Each case gets its fingerprint (id), so the game does not compute it.
 export function compileLevels(campaigns = readCampaigns()) {
   const lines = ['// Made from levels/. Do not edit by hand.', 'export const CAMPAIGNS = ['];
   for (const c of campaigns) {
@@ -41,7 +42,7 @@ export function compileLevels(campaigns = readCampaigns()) {
     );
     for (let i = 0; i < c.levels.length; i++) {
       const comma = i === c.levels.length - 1 ? '' : ',';
-      lines.push(`      ${JSON.stringify(c.levels[i])}${comma}`);
+      lines.push(`      ${JSON.stringify({ ...c.levels[i], id: caseId(c.levels[i]) })}${comma}`);
     }
     lines.push('    ]', '  },');
   }

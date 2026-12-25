@@ -106,6 +106,7 @@ Same words everywhere (on a touch screen, tap instead of click):
 - Portrait and narrow screens show only the board. The "Rules" button at the bottom right opens the rules and people.
   Pick a person or drag one out, and the board comes back.
 - E-book readers (PocketBook, Kindle, Kobo, Tolino) show no animations.
+- All icons are our own SVGs (`js/icons.js`), so no emoji font is needed. A new emoji in the code needs a picture there.
 - **Custom level…** (card on the home screen): pick the board size, difficulty, special rules and case facts, then Generate.
   "Import from other game" copies the rules from another case link.
   The case lives in its link, so you can share it.

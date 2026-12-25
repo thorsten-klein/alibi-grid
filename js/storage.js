@@ -1,6 +1,5 @@
 // Save progress in localStorage. Never crash if storage is blocked.
 
-import { caseId } from './levelCodec.js';
 import { OLD_IDS } from './oldIds.js';
 
 const KEY = 'alibi-grid-v1';
@@ -17,9 +16,20 @@ function migrate(all) {
   return { ...all, levels, keys: 3 };
 }
 
+// The last text read and its data. A screen asks for many cases: parse the text only when it changed.
+let lastText = null;
+let lastData = {};
+
+// Do not change the result: it is shared.
 function readAll() {
   let all;
-  try { all = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+  try {
+    const text = localStorage.getItem(KEY);
+    if (text !== null && text === lastText) return lastData;
+    all = JSON.parse(text) || {};
+    lastText = text;
+    lastData = all;
+  } catch { return {}; }
   if (!all.levels || all.keys === 3) return all;
   all = migrate(all);
   writeAll(all);
@@ -31,11 +41,14 @@ function writeAll(data) {
 }
 
 // Where a campaign case keeps its progress: by its fingerprint (raw: the stored case).
-export const levelKey = (themeId, raw) => `${themeId}:${caseId(raw)}`;
+export const levelKey = (themeId, raw) => `${themeId}:${raw.id}`;
 
 // Is the case closed in the campaign? Stays true when the board is reset.
 // Old saves only have `solved`.
 export const isClosed = state => !!(state?.closed ?? state?.solved);
+
+// All saved cases by key. For a screen that asks for many. Do not change the result.
+export const savedLevels = () => readAll().levels || {};
 
 export function loadLevel(key) {
   return readAll().levels?.[key] || null;
@@ -43,8 +56,7 @@ export function loadLevel(key) {
 
 export function saveLevel(key, state) {
   const all = readAll();
-  all.levels = { ...all.levels, [key]: state };
-  writeAll(all);
+  writeAll({ ...all, levels: { ...all.levels, [key]: state } });
 }
 
 export function getSetting(name, fallback) {
@@ -54,6 +66,5 @@ export function getSetting(name, fallback) {
 
 export function setSetting(name, value) {
   const all = readAll();
-  all.settings = { ...all.settings, [name]: value };
-  writeAll(all);
+  writeAll({ ...all, settings: { ...all.settings, [name]: value } });
 }

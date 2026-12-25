@@ -55,7 +55,7 @@ test.describe('notes and placing', () => {
 
   test('Place tool: pick, move someone here, remove, cancel', async ({ page }) => {
     await open(page);
-    await page.getByRole('button', { name: '👤 Place' }).click();
+    await page.getByRole('button', { name: 'Place', exact: true }).click();
     await cell(page, 6).click();
     await dialog(page).locator('.note-pick', { hasText: 'Basil' }).click();
     await cell(page, 7).click();
@@ -83,7 +83,7 @@ test.describe('notes and placing', () => {
     await cell(page, 0).click();
     await dialog(page).locator('.note-pick', { hasText: 'Alma' }).click();
     await closeDialog(page);
-    await page.getByRole('button', { name: '👤 Place' }).click();
+    await page.getByRole('button', { name: 'Place', exact: true }).click();
     await cell(page, 0).click();
     await expect(dialog(page).locator('.note-pick', { hasText: 'Alma' })).toContainText('noted');
     await closeDialog(page);
@@ -293,7 +293,7 @@ test.describe('pointer gestures', () => {
     await expect(dialog(page).locator('.person-board button.hl')).toHaveCount(0);
     await closeDialog(page);
     await person(page, 'Victor').locator('.person-zoom').click();
-    await expect(dialog(page)).toContainText('💀 victim');
+    await expect(dialog(page)).toContainText('victim');
     await closeDialog(page);
   });
 });

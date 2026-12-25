@@ -1937,7 +1937,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
   }
 
   // The rule that holds for every victim.
-  const victimRule = () => el('li.victim-rule', {}, 'The victim: was alone with the murderer in one and the same room.');
+  const victimRule = () => el('li.victim-rule', {}, el('span.victim-skull', {}, '💀'), 'The victim: was alone with the murderer in one and the same room.');
 
   function badges(p) {
     const out = [];

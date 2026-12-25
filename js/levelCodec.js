@@ -27,7 +27,8 @@ const tradeIndex = id => TRADES.findIndex(t => t.id === id);
 // Short fingerprint of a stored case: its board, people and clues, not its group.
 // Saved progress is keyed by it, so progress stays with its case when cases move.
 export function caseId(raw) {
-  const { group, extra, tries, hard, hardest, steps, ...rest } = raw;
+  // id: the fingerprint itself, in js/levels.js.
+  const { id, group, extra, tries, hard, hardest, steps, ...rest } = raw;
   const text = JSON.stringify(rest);
   let a = 5381, b = 0;
   for (let i = 0; i < text.length; i++) {

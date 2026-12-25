@@ -214,6 +214,11 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 
 .foot { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 32px; }
 
+/* ---------- our own icons (js/icons.js) ---------- */
+
+.icon-art { position: absolute; width: 0; height: 0; overflow: hidden; }
+.emo { width: 1.2em; height: 1.2em; vertical-align: -0.25em; flex: none; pointer-events: none; }
+
 /* ---------- campaign ---------- */
 
 .campaign-head { display: flex; align-items: center; gap: 16px; margin: 8px 0 24px; }
@@ -1326,7 +1331,8 @@ html.eink .campaign-card:hover { transform: none; }
 
 .clues li.victim-rule { font-weight: 600; }
 /* The skull takes the place of the bullet, so the text lines up with the other clues. */
-.clues li.victim-rule::before { content: "💀"; left: 0; top: 2px; font-size: 0.85em; }
+.clues li.victim-rule::before { content: none; }
+.victim-skull { position: absolute; left: 0; top: 2px; font-size: 0.85em; line-height: 1; }
 
 
 /* "Could be here" dots are greyed out, so they never look like placed people. */
@@ -1799,8 +1805,6 @@ h1 .difficulty { font-size: 0.8rem; margin-left: 4px; }
 .thumb-tile-shadow { fill: rgb(0 0 0 / 0.16); }
 .thumb-seal { fill: rgb(255 255 255 / 0.3); stroke: var(--grain2); stroke-width: 0.05; }
 .thumb-work { fill: none; stroke: var(--grain2); stroke-width: 0.05; stroke-dasharray: 0.1 0.07; }
-.thumb-obj { font-size: 0.4px; text-anchor: middle; dominant-baseline: middle; }
-.thumb-obj.small { font-size: 0.32px; }
 .thumb-door-gap { stroke: var(--surface); stroke-width: 0.26; }
 .thumb-door { stroke: hsl(28 60% 38%); stroke-width: 0.17; }
 .thumb-window { stroke: #fff; stroke-width: 0.22; }
