@@ -10890,17 +10890,41 @@ function setSetting(name, value) {
 // The code keeps the emojis as names. el() in ui.js draws the picture instead.
 // Each picture is 24 x 24. Keys have no variation selector (U+FE0F).
 
+// Mix a #rgb or #rrggbb color with black (to 0) or white (to 255).
+const mix = (color, to, part) => `#${(color.length === 4 ? [...color.slice(1)].map(x => x + x) : color.slice(1).match(/../g))
+  .map(x => Math.round(Number.parseInt(x, 16) * (1 - part) + to * part).toString(16).padStart(2, '0')).join('')}`;
+
+const defs = new Map(); // id -> gradient
+
 const ICON_ART = (() => {
   // Colors.
   const wood = '#b5763f', dark = '#7a4a26', red = '#d5503c', blue = '#4f8fd0', sky = '#bfe0f2', green = '#5b9e4d', leaf = '#93c47a',
     gold = '#f2c043', orange = '#ee8a34', grey = '#b4bac2', coal = '#4a4f59', cream = '#fff6e0', purple = '#8d6bc0', pink = '#ee9fb4',
     skin = '#f0c090', ink = '#33271f';
-  // Shapes: path, circle, ellipse, box and plain line.
-  const p = (fill, d) => `<path fill="${fill}" d="${d}"/>`;
-  const c = (fill, x, y, r) => `<circle fill="${fill}" cx="${x}" cy="${y}" r="${r}"/>`;
-  const e = (fill, x, y, rx, ry) => `<ellipse fill="${fill}" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
-  const b = (fill, x, y, w, h, r = 0.8) => `<rect fill="${fill}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
-  const l = (d, color = ink, width = 1.3) => `<path stroke="${color}" stroke-width="${width}" d="${d}"/>`;
+  // Light comes from the top left. Flat sides fade from light to dark, round ones shine like a ball.
+  // Each edge is a thin, darker line in the color of its shape.
+  const paint = (color, round = false) => {
+    if (color === 'none') return 'fill="none"';
+    const id = `${round ? 'ball' : 'side'}-${color.slice(1)}`;
+    if (!defs.has(id)) {
+      const stops = [[0, mix(color, 255, 0.6)], [round ? 0.45 : 0.4, color], [1, mix(color, 0, round ? 0.5 : 0.42)]]
+        .map(([at, s]) => `<stop offset="${at}" stop-color="${s}"/>`).join('');
+      defs.set(id, round ? `<radialGradient id="${id}" cx=".35" cy=".3" r=".75">${stops}</radialGradient>`
+        : `<linearGradient id="${id}" x1=".15" y1="0" x2=".85" y2="1">${stops}</linearGradient>`);
+    }
+    return `fill="url(#${id})" stroke="${mix(color, 0, 0.62)}"`;
+  };
+  // Shapes: path, circle, ellipse, box and line.
+  const p = (fill, d) => `<path ${paint(fill)} d="${d}"/>`;
+  const c = (fill, x, y, r) => `<circle ${paint(fill, true)} cx="${x}" cy="${y}" r="${r}"/>`;
+  const e = (fill, x, y, rx, ry) => `<ellipse ${paint(fill, true)} cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
+  const b = (fill, x, y, w, h, r = 0.8) => `<rect ${paint(fill)} x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
+  // A thick line is a round bar: dark edge, color, and a light streak.
+  const l = (d, color = ink, width = 1.1) => {
+    const line = (s, w, more = '') => `<path stroke="${s}" stroke-width="${w}"${more} d="${d}"/>`;
+    if (width < 1.7 || color === ink) return line(color, width);
+    return line(mix(color, 0, 0.55), width + 0.5) + line(color, width - 0.2) + line(mix(color, 255, 0.55), width * 0.3, ' transform="translate(-.25 -.25)"');
+  };
   const wheel = (x, y, r = 2.5) => c(coal, x, y, r) + c(grey, x, y, r * 0.35);
   const flame = p(orange, 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z') + p(gold, 'M12 12c1 2 3 3 3 5a3 3 0 0 1-6 0c0-2 2-3 3-5z');
   const pot = p(orange, 'M7 15h10l-1.5 7h-7z');
@@ -10937,7 +10961,7 @@ const ICON_ART = (() => {
     '👋': p(skin, 'M7 21C4 18 3 14 2.5 10.5c0-1.5 2-1.5 2.5 0l1 3L5.5 5c0-1.8 2.3-1.8 2.6 0L9.5 11 10 3.5c.2-1.7 2.5-1.7 2.6 0L13 11l2-6c.6-1.6 2.7-1 2.4.8L16 14l2.5-2c1.5-1 3 .5 2 2-2.5 4-4 8-8 8-2 0-4 0-5.5-1z'),
     '🛋': b(red, 3.5, 5, 17, 10, 2.5) + l('M12 5v8') + b('#b43c2b', 5, 12, 14, 5) + p(red, 'M1.5 11.5c0-2.5 4-2.5 4 0V15h13v-3.5c0-2.5 4-2.5 4 0V19h-21z') + l('M4 19v2.5M20 19v2.5', dark, 2),
     '🧱': b(red, 2, 4, 20, 16) + l('M2 9.3h20M2 14.7h20M9 4v5.3M16 4v5.3M5.5 9.3v5.4M12.5 9.3v5.4M19 9.3v5.4M9 14.7V20M16 14.7V20', cream, 1.3),
-    '📐': `<path fill="${gold}" fill-rule="evenodd" d="M3 2.5 21.5 21H3zM7 12v5h5z"/>` + l('M3 7h1.5M3 11h1.5M3 15h1.5'),
+    '📐': `<path ${paint(gold)} fill-rule="evenodd" d="M3 2.5 21.5 21H3zM7 12v5h5z"/>` + l('M3 7h1.5M3 11h1.5M3 15h1.5'),
     '🧍': c(skin, 12, 4.5, 3) + p(blue, 'M8 9h8l1 7h-2l-.5 6h-5L9 16H7z'),
     '🏚': p(grey, 'M4 11h16v10.5H4z') + p(dark, 'M1.5 12 10 3l2 2 2-1 8.5 8z') + p(ink, 'M10 15h4v6.5h-4z') + l('M5.5 13l3 3M8.5 13l-3 3M16 14l3 2', dark, 1.5),
     '🤝': p(blue, 'M1 7l5-1 2 9-5 2z') + p(green, 'M23 7l-5-1-2 9 5 2z') + p(skin, 'M6.5 7.5 12 7l5.5.5L17 14l-4.5 4.5c-1 .8-2 .3-2.5-.5L7 14.5z') + l('M12 7l-2.5 4c1 1.5 2.5 1 3.5-.5l4 3.5'),
@@ -11035,7 +11059,7 @@ const ICON_ART = (() => {
     '🏎': p(red, 'M1.5 17v-4l6-1.5 3-3h4l2 3 6 2.5v3z') + p(sky, 'M9 11.5 11 9h2.5l1.5 2.5z') + b(coal, 1, 8.5, 4, 2) + l('M3 10.5V13') + wheel(6, 17.5, 3) + wheel(17.5, 17.5, 3),
     '🎠': l('M12 1.5v21', gold, 2) + p('#fff', 'M17 5l3 4-1 2-3-.5-1 5 2 4h-2l-3-4H8l-2 4H4l1-6c-2 0-2 2-2.5 3.5C1 13 2 10 5 9.5h7z') + p(red, 'M8 9.5h5v3.5H8z') + c(ink, 17, 7.5, 0.6),
     '🕹': b(coal, 3, 15, 18, 7, 2) + l('M11 15V8', grey, 2.5) + c(red, 11, 5.5, 4) + e(red, 17, 15, 2, 1.2),
-    '⚙': `<g transform="translate(1.4 .6) scale(.88)"><path fill="${grey}" fill-rule="evenodd" d="M10 2h4l.6 3 2 .9 2.7-1.7 2.7 2.8-1.8 2.6.8 2 3 .5v3.8l-3 .5-.8 2 1.7 2.6-2.7 2.7-2.6-1.7-2 .8-.6 2.7h-4l-.6-2.7-2-.8-2.6 1.7L2 20.9l1.7-2.6-.8-2-2.4-.5V12l2.4-.5.8-2L2 7l2.7-2.8 2.7 1.7 2-.9zM12 9.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></g>`,
+    '⚙': `<g transform="translate(1.4 .6) scale(.88)"><path ${paint(grey)} fill-rule="evenodd" d="M10 2h4l.6 3 2 .9 2.7-1.7 2.7 2.8-1.8 2.6.8 2 3 .5v3.8l-3 .5-.8 2 1.7 2.6-2.7 2.7-2.6-1.7-2 .8-.6 2.7h-4l-.6-2.7-2-.8-2.6 1.7L2 20.9l1.7-2.6-.8-2-2.4-.5V12l2.4-.5.8-2L2 7l2.7-2.8 2.7 1.7 2-.9zM12 9.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></g>`,
     '📻': l('M6 7l12-5', coal, 1.5) + b(wood, 2, 7, 20, 14, 2) + c(coal, 8, 14, 4) + c(grey, 8, 14, 1.5) + b(cream, 14, 9.5, 6, 3.5) + c(gold, 15.5, 17, 1.3) + c(gold, 19, 17, 1.3),
     '🧊': p(sky, 'M3 7l9-4.5L21 7v10l-9 5-9-5z') + p('#fff', 'M3 7l9-4.5L21 7l-9 4.5z') + l('M12 11.5V22', blue, 1.3) + l('M6 11v4', '#fff', 1.6),
     '🛞': c(coal, 12, 12, 10) + c(grey, 12, 12, 5.5) + l('M12 6.5v11M7.2 9.2l9.6 5.6M16.8 9.2l-9.6 5.6', coal, 1.3) + c(coal, 12, 12, 1.5),
@@ -11074,6 +11098,9 @@ const ICON_ART = (() => {
     '🕸': l('M12 1.5v21M1.5 12h21M4.5 4.5l15 15M19.5 4.5l-15 15', coal, 1.2) + l('M12 8l3 1 1 3-1 3-3 1-3-1-1-3 1-3zM12 4c2 1 4 1 5.5 2.5C19 8 19 10 20 12c-1 2-1 4-2.5 5.5S14 19 12 20c-2-1-4-1-5.5-2.5S5 14 4 12c1-2 1-4 2.5-5.5S10 5 12 4z', coal, 1.2),
   };
 })();
+
+// The shades the pictures use. They must be in the page once.
+const ICON_SHADES = [...defs.values()].join('');
 
 // Any emoji, with its variation selector or joined parts.
 const EMOJI = /\p{Extended_Pictographic}\uFE0F?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
@@ -11125,12 +11152,13 @@ function iconRef(emoji) {
       art = document.createElementNS(SVG, 'svg');
       art.setAttribute('class', 'icon-art');
       art.setAttribute('aria-hidden', 'true');
+      art.innerHTML = `<defs>${ICON_SHADES}</defs>`;
       document.body.append(art);
     }
     const symbol = document.createElementNS(SVG, 'symbol');
     symbol.id = `art-${artIds.size}`;
     for (const [k, v] of Object.entries({
-      viewBox: '0 0 24 24', fill: 'none', stroke: '#33271f', 'stroke-width': 1.3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+      viewBox: '0 0 24 24', fill: 'none', stroke: '#33271f', 'stroke-width': 0.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
     })) symbol.setAttribute(k, v);
     symbol.innerHTML = ICON_ART[key];
     art.append(symbol);

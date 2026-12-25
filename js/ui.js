@@ -1,7 +1,7 @@
 // Small DOM helpers.
 
 import { DIFFICULTY, difficultyIndex } from './generator.js';
-import { ICON_ART, iconKey, splitIcons } from './icons.js';
+import { ICON_ART, ICON_SHADES, iconKey, splitIcons } from './icons.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -30,12 +30,13 @@ export function iconRef(emoji) {
       art = document.createElementNS(SVG, 'svg');
       art.setAttribute('class', 'icon-art');
       art.setAttribute('aria-hidden', 'true');
+      art.innerHTML = `<defs>${ICON_SHADES}</defs>`;
       document.body.append(art);
     }
     const symbol = document.createElementNS(SVG, 'symbol');
     symbol.id = `art-${artIds.size}`;
     for (const [k, v] of Object.entries({
-      viewBox: '0 0 24 24', fill: 'none', stroke: '#33271f', 'stroke-width': 1.3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+      viewBox: '0 0 24 24', fill: 'none', stroke: '#33271f', 'stroke-width': 0.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
     })) symbol.setAttribute(k, v);
     symbol.innerHTML = ICON_ART[key];
     art.append(symbol);
