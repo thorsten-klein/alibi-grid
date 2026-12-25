@@ -2251,7 +2251,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
         el('button.btn', { type: 'button', onclick: reset, title: 'Reset or new board', 'aria-label': 'Reset' }, el('span.wide-only', {}, 'Reset …'), el('span.narrow-only', { 'aria-hidden': 'true' }, icon('reset'))),
         submitButton(),
         fullscreenButton()),
-      gameBox = el(`div.game${maxed ? '.maxed' : ''}`, { style: { '--h': theme.hue, '--n': n, '--sel': state.selected === null ? 'transparent' : color(state.selected) } },
+      el(`div.game${maxed ? '.maxed' : ''}`, { style: { '--h': theme.hue, '--n': n, '--sel': state.selected === null ? 'transparent' : color(state.selected) } },
         caseHead(),
         el('section.board-side', {},
           // Split view: the floor plan only shows who stands where; all work happens on the placing board.
@@ -2285,6 +2285,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
         // Instead of the column above: portrait, narrow screens, max mode, or when it would have to scroll (see CSS).
         el('button.btn.primary.rules-fab', { type: 'button', onclick: openRules }, '📜 Rules')),
     );
+    gameBox = app.querySelector('.game');
     if (maxed) fitMaxed(); else fitBoards();
     maxScroll()?.scrollTo(scrollLeft, scrollTop);
     window.scrollTo(0, scrollY);

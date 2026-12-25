@@ -10,6 +10,9 @@ const closeDialog = page => page.evaluate(() => document.getElementById('dialog'
 // Each test clicks through a whole case and its story: give it time (more with coverage on).
 test.describe.configure({ timeout: 120000 });
 
+// A tall window: all rules and people fit next to the board, in every case.
+test.use({ viewport: { width: 1900, height: 1800 } });
+
 for (const name of Object.keys(RULE_CASES)) {
   test(`${name}: rules, legend, people, hints and results`, async ({ page }) => {
     const { level } = RULE_CASES[name];

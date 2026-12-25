@@ -102,5 +102,6 @@ if (shard === 1) {
     console.log(`FAIL js/${path.pathname.split('/').pop()} is out of date. Run: node tools/bundle.mjs`);
   }
 }
-console.log(failed ? `${failed} levels failed` : `${shards > 1 ? `shard ${shard}/${shards}: ` : ''}all levels ok`);
+const part = shards > 1 ? `shard ${shard}/${shards}: ` : '';
+console.log(part + (failed ? `${failed} levels failed` : 'all levels ok'));
 process.exit(failed ? 1 : 0);

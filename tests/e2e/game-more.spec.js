@@ -198,6 +198,8 @@ test('small things: undo brings notes back, flashes fade, refused fullscreen, ma
 test('a window that gets very narrow: the board still fits its width', async ({ page }) => {
   await open(page);
   await page.setViewportSize({ width: 150, height: 700 });
-  const right = () => page.locator('.board-frame').first().evaluate(e => e.getBoundingClientRect().right);
-  await expect.poll(right).toBeLessThanOrEqual(150);
+  await expect(async () => {
+    const box = await page.locator('.board-frame').first().boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(150);
+  }).toPass({ timeout: 5000 });
 });

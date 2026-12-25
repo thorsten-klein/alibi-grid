@@ -64,15 +64,19 @@ test.describe('mouse drags', () => {
   test('the drag ghost scrolls the page near the edges; a cancelled drag does nothing', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 500 });
     await open(page);
-    await person(page, 'Victor').scrollIntoViewIfNeeded();
-    const tok = await person(page, 'Victor').locator('.token').boundingBox();
+    // In this small window the people are in the rules dialog. The drag closes it.
+    await page.locator('.rules-fab').click();
+    const victor = page.locator('#dialog li.person', { hasText: 'Victor' }).locator('.person-head .token');
+    await victor.scrollIntoViewIfNeeded();
+    const tok = await victor.boundingBox();
     await page.mouse.move(...mid(tok));
     await page.mouse.down();
     await page.mouse.move(tok.x + 30, 480, { steps: 4 }); // near the bottom edge
     await expect(page.locator('.drag-ghost.victim')).toBeVisible();
-    await page.waitForTimeout(200);
+    const top = () => page.evaluate(() => window.scrollY);
+    await expect.poll(top).toBeGreaterThan(0);
     await page.mouse.move(tok.x + 30, 10, { steps: 4 }); // near the top edge
-    await page.waitForTimeout(200);
+    await expect.poll(top).toBe(0);
     await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true })));
     await expect(page.locator('.drag-ghost')).toHaveCount(0);
     await page.mouse.up();
@@ -140,10 +144,13 @@ test.describe('state', () => {
     expect(undos).toBe(200);
   });
 
-  test('a saved zoom that is not on the list falls back to 100%', async ({ page }) => {
+  test('a saved zoom that is not on the list falls back to the largest size that fits', async ({ page }) => {
     await seedStorage(page, { settings: { zoom: 7 } });
     await open(page);
-    await expect(page.locator('.board-frame').first()).toHaveCSS('zoom', '1');
+    const width = async () => (await page.locator('.board-frame').first().boundingBox()).width;
+    const shown = await width();
+    await page.getByRole('button', { name: '↺ Reset' }).click(); // back to the default
+    expect(await width()).toBeCloseTo(shown, 0);
   });
 
   test('a solved case: row boxes do not open', async ({ page }) => {
