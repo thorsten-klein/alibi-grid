@@ -203,3 +203,19 @@ test('a window that gets very narrow: the board still fits its width', async ({ 
     expect(box.x + box.width).toBeLessThanOrEqual(150);
   }).toPass({ timeout: 5000 });
 });
+
+test('a dialog that opens right after another one closed waits for its own answer', async ({ page }) => {
+  await open(page);
+  await page.evaluate(async () => {
+    const { showDialog } = await import('/js/ui.js');
+    const ask = title => showDialog({ title, body: '', buttons: [{ label: 'Yes', value: true }] });
+    window.answers = {};
+    void ask('One').then(v => { window.answers.one = v; });
+    document.getElementById('dialog').close('true');
+    void ask('Two').then(v => { window.answers.two = v; }); // before the "close" event of the first one
+  });
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => window.answers)).toEqual({ one: true });
+  await dialog(page).getByRole('button', { name: 'Yes' }).click();
+  await expect.poll(() => page.evaluate(() => window.answers)).toEqual({ one: true, two: true });
+});

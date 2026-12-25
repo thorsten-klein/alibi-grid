@@ -29,6 +29,8 @@ export function el(spec, props = {}, ...children) {
 // Show a modal. buttons: [{ label, value, primary }]. Resolves with the value.
 export function showDialog({ title, body, buttons = [{ label: 'OK', value: true, primary: true }], wide, stack = false }) {
   const dlg = document.getElementById('dialog');
+  // The browser sends "close" a bit late. If the last dialog still waits for it, finish that one now.
+  dlg.dispatchEvent(new Event('close'));
   // wide: true for a wide dialog, 'x' for an extra wide one.
   dlg.classList.toggle('wide', !!wide);
   dlg.classList.toggle('xwide', wide === 'x');
@@ -55,18 +57,18 @@ export function showDialog({ title, body, buttons = [{ label: 'OK', value: true,
   dlg.addEventListener('mousedown', noSelect, true);
   dlg.addEventListener('dblclick', noSelect, true);
   setTimeout(() => window.getSelection()?.removeAllRanges(), 0);
-  dlg.addEventListener('close', () => {
-    dlg.removeEventListener('click', swallow, true);
-    dlg.removeEventListener('mousedown', noSelect, true);
-    dlg.removeEventListener('dblclick', noSelect, true);
-  }, { once: true });
   dlg.showModal();
   return new Promise(resolve => {
-    dlg.addEventListener('close', () => {
-      const v = dlg.returnValue;
-      const hit = buttons.find(b => String(b.value) === v);
+    const onClose = () => {
+      if (dlg.open) return; // the late "close" of the dialog before this one
+      dlg.removeEventListener('close', onClose);
+      dlg.removeEventListener('click', swallow, true);
+      dlg.removeEventListener('mousedown', noSelect, true);
+      dlg.removeEventListener('dblclick', noSelect, true);
+      const hit = buttons.find(b => String(b.value) === dlg.returnValue);
       resolve(hit ? hit.value : null);
-    }, { once: true });
+    };
+    dlg.addEventListener('close', onClose);
   });
 }
 
