@@ -555,7 +555,7 @@ function caseZoom(groups) {
     update();
     window.scrollBy(0, first.getBoundingClientRect().top - top);
   };
-  const button = (title, plus, step) => el('button.btn.icon', { type: 'button', title, 'aria-label': title, onclick: () => change(step) }, zoomIcon(plus));
+  const button = (title, plus, step) => el('button', { type: 'button', title, 'aria-label': title, onclick: () => change(step) }, zoomIcon(plus));
   const zoomOut = button('Smaller cases', false, 1), zoomIn = button('Bigger cases', true, -1);
   function update() {
     const now = columns();
@@ -565,7 +565,7 @@ function caseZoom(groups) {
   const kept = getSetting('cardWidth', null);
   if (kept) setWidth(kept);
   new ResizeObserver(update).observe(groups); // also calls it once at the start
-  return el('div.case-zoom', {}, zoomOut, zoomIn);
+  return el('div.case-zoom', { role: 'group', 'aria-label': 'Size of the cases' }, zoomOut, zoomIn);
 }
 
 function renderCampaign(theme) {
