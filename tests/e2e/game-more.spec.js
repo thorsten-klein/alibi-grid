@@ -201,5 +201,3 @@ test('a window that gets very narrow: the board still fits its width', async ({ 
   const right = () => page.locator('.board-frame').first().evaluate(e => e.getBoundingClientRect().right);
   await expect.poll(right).toBeLessThanOrEqual(150);
 });
-  await expect(page.locator('.board-frame').first()).toHaveCSS('zoom', '0.5');
-});
