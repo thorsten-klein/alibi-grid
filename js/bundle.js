@@ -10891,7 +10891,7 @@ function setSetting(name, value) {
 // Each picture is 24 x 24. Keys have no variation selector (U+FE0F).
 
 // Mix a #rgb or #rrggbb color with black (to 0) or white (to 255).
-const mix = (color, to, part) => `#${(color.length === 4 ? [...color.slice(1)].map(x => x + x) : color.slice(1).match(/../g))
+const mix = (color, to, part) => `#${(color.length === 4 ? Array.from(color.slice(1), x => x + x) : color.slice(1).match(/../g))
   .map(x => Math.round(Number.parseInt(x, 16) * (1 - part) + to * part).toString(16).padStart(2, '0')).join('')}`;
 
 const defs = new Map(); // id -> gradient
@@ -11175,7 +11175,11 @@ function dataBytes(text, v, room) {
   halves.push(0);
   const out = [];
   for (let i = 0; i < halves.length; i += 2) out.push(halves[i] * 16 + halves[i + 1]);
-  for (let fill = 0xec; out.length < room; fill ^= 0xec ^ 0x11) out.push(fill);
+  let fill = 0xec;
+  while (out.length < room) {
+    out.push(fill);
+    fill ^= 0xec ^ 0x11; // 0xec and 0x11 in turns
+  }
   return out;
 }
 
@@ -11234,6 +11238,19 @@ function qrFrame(v) {
   return cells;
 }
 
+// All cells in the order of the data: pairs of columns, from the right, up and down in turns.
+function dataPath(size) {
+  const path = [];
+  for (let right = size - 1, up = true; right > 0; right -= 2, up = !up) {
+    if (right === 6) right--; // the column of the timing marks
+    for (let i = 0; i < size; i++) {
+      const y = up ? size - 1 - i : i;
+      path.push([right, y], [right - 1, y]);
+    }
+  }
+  return path;
+}
+
 // The QR code of a text: rows of true (dark) and false. Null when the text is too long.
 function qrCode(text) {
   const bytes = new TextEncoder().encode(text);
@@ -11242,19 +11259,11 @@ function qrCode(text) {
   while (v <= 40 && bytes.length + (v < 10 ? 2 : 3) > room(v)) v++;
   if (v > 40) return null;
   const all = mixBlocks(dataBytes(bytes, v, room(v)), v);
-  const cells = qrFrame(v), size = cells.length;
-  // Fill the free cells in pairs of columns, from the right, up and down in turns.
-  let k = 0;
-  for (let right = size - 1, up = true; right > 0; right -= 2, up = !up) {
-    if (right === 6) right--; // the column of the timing marks
-    for (let i = 0; i < size; i++) for (const x of [right, right - 1]) {
-      const y = up ? size - 1 - i : i;
-      if (cells[y][x] !== null) continue;
-      const bit = (all[k >> 3] >> (7 - (k & 7))) & 1; // past the end: 0
-      cells[y][x] = !!bit !== ((x + y) % 2 === 0);
-      k++;
-    }
-  }
+  const cells = qrFrame(v);
+  dataPath(cells.length).filter(([x, y]) => cells[y][x] === null).forEach(([x, y], k) => {
+    const bit = (all[k >> 3] >> (7 - (k & 7))) & 1; // past the end: 0
+    cells[y][x] = !!bit !== ((x + y) % 2 === 0);
+  });
   return cells;
 }
 

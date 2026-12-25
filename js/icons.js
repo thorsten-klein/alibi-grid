@@ -3,7 +3,7 @@
 // Each picture is 24 x 24. Keys have no variation selector (U+FE0F).
 
 // Mix a #rgb or #rrggbb color with black (to 0) or white (to 255).
-const mix = (color, to, part) => `#${(color.length === 4 ? [...color.slice(1)].map(x => x + x) : color.slice(1).match(/../g))
+const mix = (color, to, part) => `#${(color.length === 4 ? Array.from(color.slice(1), x => x + x) : color.slice(1).match(/../g))
   .map(x => Math.round(Number.parseInt(x, 16) * (1 - part) + to * part).toString(16).padStart(2, '0')).join('')}`;
 
 const defs = new Map(); // id -> gradient
