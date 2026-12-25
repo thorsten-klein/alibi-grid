@@ -1045,7 +1045,7 @@ html.eink .campaign-card:hover { transform: none; }
 }
 
 /* Small phones on their side: one row for all, so the buttons show only their icon. */
-@media (orientation: landscape) and (max-width: 799px) {
+@media (orientation: landscape) and (max-width: 839px) {
   .topbar.with-case .btn-text { display: none; }
   .topbar.with-case .btn:has(.btn-text) { width: 36px; padding: 0; justify-content: center; }
 }

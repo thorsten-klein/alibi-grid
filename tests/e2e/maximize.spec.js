@@ -266,6 +266,19 @@ test('turning the device moves the title between the top bar and the page', asyn
   await expect(page.locator('.topbar').locator(title)).toHaveCount(0);
 });
 
+test('phone on its side: button texts only where the longest title still fits', async ({ page }) => {
+  await page.setViewportSize({ width: 839, height: 390 });
+  await page.goto('/index.html#/c/manor/150');
+  const title = page.locator('.bar-case h1');
+  const fits = () => title.evaluate(e => e.scrollWidth <= e.clientWidth);
+  const text = page.locator('.topbar .btn-text').first();
+  await expect(text).toBeHidden();
+  expect(await fits()).toBe(true);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(text).toBeVisible();
+  expect(await fits()).toBe(true);
+});
+
 for (const size of [{ width: 863, height: 360 }, { width: 915, height: 412 }]) {
   test.describe(`Pixel 7 on its side, ${size.width} × ${size.height}`, () => {
     test.use({ viewport: size, isMobile: true, hasTouch: true, deviceScaleFactor: 2.625 });
