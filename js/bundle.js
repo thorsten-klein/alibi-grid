@@ -10959,6 +10959,8 @@ function roomHue(theme, k) {
 const ICONS = {
   share: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>' +
     '<line x1="8.6" y1="10.6" x2="15.4" y2="7.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="16.6"/>',
+  fullscreen: '<polyline points="4 9 4 4 9 4"/><polyline points="15 4 20 4 20 9"/><polyline points="20 15 20 20 15 20"/><polyline points="9 20 4 20 4 15"/>',
+  fullscreenExit: '<polyline points="9 4 9 9 4 9"/><polyline points="20 9 15 9 15 4"/><polyline points="15 20 15 15 20 15"/><polyline points="4 15 9 15 9 20"/>',
   expand: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>',
   shrink: '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/>',
@@ -11317,13 +11319,16 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
 
   function resetOptions() {
     for (const [k, v] of Object.entries(OPTION_DEFAULTS)) { assists[k] = v; setSetting(k, v); }
+    for (const key of Object.keys(kept)) { kept[key] = 'max'; setSetting(key, 'max'); }
     draw();
     flash('Options are back to their defaults.');
   }
   const ZOOMS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5, 3];
   // Each board has its own zoom: 'zoom' (floor plan) and 'zoomPlacing' (placing board in split view).
-  const zooms = {};
-  for (const key of ['zoom', 'zoomPlacing']) zooms[key] = ZOOMS.includes(getSetting(key, 1)) ? getSetting(key, 1) : 1;
+  // kept: a step of ZOOMS, or 'max' (the default): the largest size with the tools still on screen.
+  const kept = {};
+  for (const key of ['zoom', 'zoomPlacing']) kept[key] = ZOOMS.includes(getSetting(key, 'max')) ? getSetting(key, 'max') : 'max';
+  const zooms = { zoom: 1, zoomPlacing: 1 }; // the zoom shown now
 
   if (shared) persist();
   document.title = `${caseName} · ${theme.title}`;
@@ -11390,11 +11395,12 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
     // Near the top or bottom edge, scroll the page so the board comes into view.
     const edgeScroll = () => {
       const d = edgeStep(lastY, window.innerHeight, 70);
-      if (d) window.scrollBy(0, d);
+      if (d) (maxScroll() || window).scrollBy(0, d);
       scroller = requestAnimationFrame(edgeScroll); // runs until the drag ends
     };
     const cellAt = ev => document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.board-frame:not(.view-only) .board .cell, .board-frame .note-cell');
     const showGhost = (x, y) => {
+      closeRules(); // dragged out of the rules dialog: show the board
       ghost = el(`span.token.drag-ghost${p === victim ? '.victim' : ''}`, { style: { '--pc': color(p) } }, letter(p));
       document.body.append(ghost);
       ghost.style.left = `${x}px`;
@@ -12280,7 +12286,7 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
     return el('button.btn.icon.fs', {
       type: 'button', title, 'aria-label': title,
       onclick: () => (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => {}),
-    }, icon(on ? 'shrink' : 'expand'));
+    }, icon(on ? 'fullscreenExit' : 'fullscreen'));
   }
   const onFullscreen = () => {
     if (!app.querySelector('.board-frame')) return document.removeEventListener('fullscreenchange', onFullscreen);
@@ -12290,47 +12296,167 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
 
   // ---- zoom ----
 
+  const MIN_CELL = 26; // px
   const frameOf = key => app.querySelector(`.board-frame[data-zoom="${key}"]`);
+  const headOf = key => app.querySelector(`.zoom-box[data-zoom="${key}"]`).closest('.board-head');
 
-  // Largest zoom at which this board still fits its space.
-  function maxZoom(key) {
-    const frame = frameOf(key);
-    const game = app.querySelector('.game');
-    const base = frame.getBoundingClientRect().width / zooms[key];
-    const wide = window.matchMedia('(min-width: 900px)').matches;
-    const room = game.clientWidth - (wide ? 324 : 0);
-    return ZOOMS.findLast(z => z * base <= room + 1) || ZOOMS[0];
+  // The zoom at which this board fills the width it has.
+  function widthZoom(key) {
+    return app.querySelector('.board-side').clientWidth * zooms[key] / frameOf(key).getBoundingClientRect().width;
   }
 
-  function setZoom(key, z, save = true) {
+  function setZoom(key, z) {
     zooms[key] = z;
     frameOf(key).style.zoom = String(z);
-    if (save) setSetting(key, z);
-    const box = app.querySelector(`.zoom-box[data-zoom="${key}"]`);
-    box.querySelector('.zoom-out').disabled = z <= ZOOMS[0];
-    box.querySelector('.zoom-in').disabled = z >= maxZoom(key);
   }
 
-  // The buttons are off at the smallest and the largest zoom that fits.
-  function stepZoom(key, d) {
-    setZoom(key, ZOOMS[ZOOMS.indexOf(zooms[key]) + d]);
+  // Next smaller (d = -1) or bigger (d = 1) step. None when it is too wide.
+  function nextZoom(key, d) {
+    if (d < 0) return ZOOMS.findLast(z => z < zooms[key] - 0.01);
+    return ZOOMS.find(z => z > zooms[key] + 0.01 && z <= widthZoom(key));
   }
+
+  function fitBoards() {
+    const story = app.querySelector('.story');
+    story.hidden = false;
+    const fits = sizeBoards();
+    if (!isLandscape() && !state.solved) {
+      // Portrait: the story goes away when the board gets bigger or the tools fit without it.
+      const size = zooms.zoom;
+      story.hidden = true;
+      sizeBoards();
+      if (fits && zooms.zoom <= size * 1.01) { story.hidden = false; sizeBoards(); }
+    }
+    // The rules column would have to scroll: show the Rules button instead.
+    const side = app.querySelector('.side');
+    gameBox.classList.remove('tight');
+    gameBox.classList.toggle('tight', side.scrollHeight > side.clientHeight);
+  }
+
+  // Size all boards: 'max' ones fill the screen, the others keep their step if it fits.
+  // Returns whether all that must stay on screen does.
+  function sizeBoards() {
+    const keys = Object.keys(zooms).filter(frameOf);
+    const max = keys.filter(key => kept[key] === 'max');
+    for (const key of keys) {
+      setZoom(key, 1); // a new board starts at 1
+      frameOf(key).style.marginBottom = '';
+      headOf(key).style.cssText = '';
+      if (kept[key] !== 'max') setZoom(key, Math.min(kept[key], widthZoom(key)));
+    }
+    // What must stay on screen. Landscape: the boards. Portrait: also the tool switch
+    // below them, and it must not be under the Rules button.
+    const landscape = isLandscape();
+    const last = landscape ? frameOf(keys.at(-1)) : app.querySelector('.segmented');
+    const limit = document.documentElement.clientHeight - (landscape ? 8 : app.querySelector('.rules-fab').offsetHeight + 24);
+    const free = () => limit - last.getBoundingClientRect().bottom - window.scrollY;
+    if (max.length) {
+      const boxes = max.map(key => frameOf(key).getBoundingClientRect());
+      const height = boxes.reduce((sum, b) => sum + b.height, 0);
+      const z = (height + free()) / height;
+      // Landscape: the whole board is always on screen. Portrait and two boards may need a scroll:
+      // their cells stay big enough to tap.
+      const least = key => (assists.split || !landscape ? MIN_CELL * (n + 1) / boxes[max.indexOf(key)].width : 0.2);
+      for (const key of max) setZoom(key, Math.min(Math.max(z, least(key)), widthZoom(key), ZOOMS.at(-1)));
+    }
+    // Each heading is as wide as its board, so the button sits at the top right corner.
+    for (const key of keys) headOf(key).style.width = `${frameOf(key).getBoundingClientRect().width}px`;
+    // Free space is split above and below the boards: they stand in the middle.
+    const left = free();
+    const space = Math.max(0, left) / 2;
+    headOf(keys[0]).style.marginTop = `${space}px`;
+    frameOf(keys.at(-1)).style.marginBottom = `${space / zooms[keys.at(-1)]}px`;
+    for (const key of keys) {
+      const box = app.querySelector(`.zoom-box[data-zoom="${key}"]`);
+      box.querySelector('.zoom-out').disabled = !nextZoom(key, -1);
+      box.querySelector('.zoom-in').disabled = !nextZoom(key, 1);
+    }
+    return left > -2;
+  }
+
+  function keepZoom(key, z) {
+    kept[key] = z;
+    setSetting(key, z);
+    fitBoards();
+  }
+
+  // ---- max mode: one board fills the window ----
+
+  let maxed = null; // 'zoom', 'zoomPlacing' or null
+  let maxStep = 1; // zoom in max mode: 1 = the whole board fits, more = it scrolls
+  const maxScroll = () => app.querySelector('.max-scroll');
+  function setMaxed(key) {
+    maxed = key;
+    maxStep = 1;
+    draw();
+  }
+
+  function maxButton(key) {
+    const title = maxed ? 'Normal size' : 'Maximize board';
+    return el('button.zoom-max', { type: 'button', title, 'aria-label': title, onclick: () => setMaxed(maxed ? null : key) }, icon(maxed ? 'shrink' : 'expand'));
+  }
+
+  // The board in the space between the title and the tools, in the middle.
+  function fitMaxed() {
+    const frame = frameOf(maxed);
+    frame.style.zoom = '1';
+    const box = frame.getBoundingClientRect();
+    const rect = q => app.querySelector(q).getBoundingClientRect();
+    const measure = () => {
+      const room = maxScroll().getBoundingClientRect();
+      const h = room.height - 1; // no scrollbars from rounding
+      return { h, fit: Math.max(0.2, Math.min((room.width - 1) / box.width, h / box.height)) };
+    };
+    // Show the story only when it takes no space from the board or the tools.
+    const story = app.querySelector('.story');
+    story.hidden = true;
+    let now = measure();
+    story.hidden = false;
+    const full = measure();
+    const crowded = rect('.case-head').bottom > rect('.tools').top || rect('.tools').bottom > document.documentElement.clientHeight;
+    if (state.solved || (full.fit >= now.fit * 0.99 && !crowded)) now = full;
+    else story.hidden = true;
+    const h = now.h, z = now.fit * maxStep;
+    frame.style.zoom = String(z);
+    frame.style.marginTop = `${Math.max(0, h - box.height * z) / 2 / z}px`;
+    const zoomBox = headOf(maxed).querySelector('.zoom-box');
+    zoomBox.querySelector('.zoom-out').disabled = maxStep <= ZOOMS[0];
+    zoomBox.querySelector('.zoom-in').disabled = maxStep >= ZOOMS.at(-1);
+  }
+
+  // One zoom step in max mode. The middle of the view stays in the middle.
+  function zoomMaxed(d) {
+    const view = maxScroll();
+    const x = (view.scrollLeft + view.clientWidth / 2) / view.scrollWidth;
+    const y = (view.scrollTop + view.clientHeight / 2) / view.scrollHeight;
+    maxStep = ZOOMS[ZOOMS.indexOf(maxStep) + d];
+    fitMaxed();
+    view.scrollTo(x * view.scrollWidth - view.clientWidth / 2, y * view.scrollHeight - view.clientHeight / 2);
+  }
+
+  // Escape goes back to the normal view (an open dialog closes first).
+  const onEscape = e => {
+    if (!app.contains(gameBox)) return document.removeEventListener('keydown', onEscape);
+    if (e.key === 'Escape' && maxed && !document.getElementById('dialog').open) setMaxed(null);
+  };
+  document.addEventListener('keydown', onEscape);
 
   // Zoom buttons right below the bottom left corner of one board.
   function drawZoom(key) {
     const lens = '<circle cx="10" cy="10" r="6.5"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="7" y1="10" x2="13" y2="10"/>';
     const btn = (cls, title, plus, d) => {
-      const b = el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => stepZoom(key, d) });
+      const b = el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => (maxed ? zoomMaxed(d) : keepZoom(key, nextZoom(key, d))) });
       b.innerHTML = `<svg class="zicon" viewBox="0 0 24 24" aria-hidden="true">${lens}${plus ? '<line x1="10" y1="7" x2="10" y2="13"/>' : ''}</svg>`;
       return b;
     };
     return el('div.zoom-box', { 'data-zoom': key }, btn('zoom-out', 'Smaller board', false, -1), btn('zoom-in', 'Bigger board', true, 1));
   }
 
-  // Shrink when the kept zoom does not fit (smaller window).
+  // Fit the boards to the new window size.
   const onResize = () => {
-    if (!app.querySelector('.board-frame')) return window.removeEventListener('resize', onResize);
-    for (const key of Object.keys(zooms)) if (frameOf(key)) setZoom(key, Math.min(zooms[key], maxZoom(key)), false);
+    if (!app.contains(gameBox)) return window.removeEventListener('resize', onResize);
+    if (!maxed && inBar !== isLandscape()) draw(); // the title moves
+    else if (maxed) fitMaxed(); else fitBoards();
   };
   window.addEventListener('resize', onResize);
 
@@ -12984,7 +13110,12 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
         // Magnifier in the top right corner: opens "Where can … be?" (same as a double-click).
         el('button.person-zoom', {
           type: 'button', title: `Where can ${person.name} be?`, 'aria-label': `Where can ${person.name} be?`,
-          onclick: e => { e.stopPropagation(); state.selected = p; void openPersonBoard(p); },
+          onclick: async e => {
+            e.stopPropagation();
+            await closeRules(); // both use the same dialog element
+            state.selected = p;
+            void openPersonBoard(p);
+          },
           ondblclick: e => e.stopPropagation(),
           onpointerdown: e => e.stopPropagation(),
           onkeydown: e => e.stopPropagation(),
@@ -13089,68 +13220,160 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
       el('span', {}, label));
   }
 
+  // ---- rules dialog (portrait screens) ----
+
+  let rulesClosed = null; // a promise while the dialog is open
+  let rulesTop = 0; // it opens again where you stopped reading
+  function closeRules() {
+    if (rulesClosed) document.getElementById('dialog').close('');
+    return rulesClosed;
+  }
+
+  // Rules, facts and people with their clues.
+  function rulesParts() {
+    return [
+      drawRules(),
+      drawFacts(),
+      el('h2', {}, 'People'),
+      el('p.hint', {}, 'Tap a person to light up their cell and notes on the board. Tap again to turn it off.'),
+      drawPeople(),
+    ];
+  }
+
+  async function openRules() {
+    const dlg = document.getElementById('dialog');
+    // Choosing a person or a link shows something on the board: close the dialog.
+    const leave = () => {
+      // The second tap of a double tap must not hit the board.
+      justDragged = true;
+      setTimeout(() => { justDragged = false; }, 400);
+      void closeRules();
+    };
+    const body = el('div.rules-view', {
+      onclick: e => { if (e.target.closest('.ref, .person')) leave(); },
+      onkeydown: e => { if (e.target.closest('.person-head') && (e.key === 'Enter' || e.key === ' ')) leave(); },
+    }, rulesParts());
+    const keepTop = () => { rulesTop = dlg.scrollTop; };
+    rulesClosed = showDialog({ title: 'Rules and clues', body, buttons: [{ label: 'Close', value: true, primary: true }] });
+    dlg.classList.add('rules-dialog');
+    if (maxed || isLandscape()) {
+      // Max mode and landscape: a big dialog with two columns. Make the text smaller until all fits (70% at most).
+      dlg.classList.add('rules-big');
+      for (let z = 0.95; z > 0.69; z -= 0.05) {
+        body.style.zoom = z.toFixed(2);
+        if (dlg.scrollHeight <= dlg.clientHeight) break;
+      }
+    }
+    dlg.scrollTop = rulesTop;
+    dlg.addEventListener('scroll', keepTop);
+    await rulesClosed;
+    dlg.removeEventListener('scroll', keepTop);
+    dlg.classList.remove('rules-dialog', 'rules-big');
+    rulesClosed = null;
+  }
+
   // The people column scrolls on its own (wide screens): it keeps its place over a redraw.
   let sideTop = 0;
+  let gameBox = null; // the .game element of the last draw
+
+  // One board: a heading with its buttons next to it, then the board.
+  function boardPart(key, title, kind) {
+    const head = el(`div.board-head${key === 'zoomPlacing' ? '.second' : ''}`, {}, el('h2.board-title', {}, title), drawZoom(key), maxButton(key));
+    const board = drawBoard(kind);
+    if (maxed !== key) return [head, board];
+    head.classList.add('max-on');
+    return [head, el('div.max-scroll.max-on', {}, board)];
+  }
+
+  // Landscape: campaign and case name are in the top bar, so the board and the rules get their room.
+  const isLandscape = () => window.matchMedia('(orientation: landscape)').matches;
+  let inBar = false; // as in the last draw
+
+  function caseTitle() {
+    return [
+      el('p.case-campaign', {}, el('a', { href: `#/c/${theme.id}`, title: 'Open the campaign' }, theme.title), custom ? ' · made by you' : null),
+      el('h1', {}, `${theme.icon} ${caseName}`, el('small', {}, ` · ${n} × ${n} `), difficultyBadge(tries, score)),
+    ];
+  }
+
+  function caseHead() {
+    const killer = state.solved ? murdererOf(level, level.solution) : -1;
+    return el('header.case-head', { style: { '--h': theme.hue } },
+      inBar ? null : caseTitle(),
+      state.solved
+        ? el('p.story.closed', {}, `Case closed. ${level.people[killer].name} did it.`)
+        : el('p.story', {}, `${level.people[victim].name} was found dead. Place everyone, then name the person who was alone with the victim.`),
+      !state.solved
+        ? el('p.case-hint', {}, `See the rules of this level to deduce the place of each person and find the murderer of ${level.people[victim].name.split(' ')[0]}.`)
+        : null);
+  }
+
+  // In the top bar (icons) and above the tools (with text).
+  function undoButtons(text = false) {
+    return [['Undo', 'undo', undo, state.history], ['Redo', 'redo', redo, state.future]].map(([name, sign, onclick, steps]) =>
+      el(`button.btn${text ? '' : '.icon'}`, { type: 'button', onclick, title: name, 'aria-label': name, disabled: !steps.length || state.solved }, icon(sign), text ? name : null));
+  }
+
+  function submitButton() {
+    return el('button.btn.success.submit', {
+      type: 'button', onclick: submit, disabled: !allPlaced(),
+      title: allPlaced() ? 'Check your solution' : 'Place everyone first',
+    }, state.solved ? '✓ Solved' : 'Submit');
+  }
+
   function draw() {
     const scrollY = window.scrollY;
-    const killer = state.solved ? murdererOf(level, level.solution) : -1;
+    const { scrollLeft = 0, scrollTop = 0 } = maxScroll() || {};
+    inBar = !maxed && isLandscape();
     app.replaceChildren(
-      el('nav.topbar', {},
+      el(`nav.topbar${inBar ? '.with-case' : ''}`, { inert: !!maxed },
         el('a.btn.icon.back', { href: home, title: `Back to ${homeName}`, 'aria-label': `Back to ${homeName}` }, icon('back')),
-        el('a.topbar-title', { href: '#/', title: 'Main page' }, logo('.bar-logo'), 'Alibi Grid'),
+        el('a.topbar-title', { href: '#/', title: 'Main page' }, logo('.bar-logo'), el('span', {}, 'Alibi Grid')),
+        inBar ? el('div.bar-case', { style: { '--h': theme.hue } }, caseTitle()) : null,
 
         el('button.btn.icon', { type: 'button', onclick: openShare, title: 'Share this case', 'aria-label': 'Share this case' }, icon('share')),
         el('button.btn', { type: 'button', onclick: openHints, title: 'Step-by-step solution', 'aria-label': 'Get hints' }, '💡', el('span.wide-only', {}, ' Get hints')),
         el('button.btn', { type: 'button', onclick: showHelp, title: 'How to play', 'aria-label': 'Help: how to play' }, el('strong', {}, '?'), el('span.wide-only', {}, 'Help')),
-        el('button.btn.icon', { type: 'button', onclick: undo, title: 'Undo', 'aria-label': 'Undo', disabled: !state.history.length || state.solved }, icon('undo')),
-        el('button.btn.icon', { type: 'button', onclick: redo, title: 'Redo', 'aria-label': 'Redo', disabled: !state.future.length || state.solved }, icon('redo')),
+        undoButtons(),
         el('button.btn', { type: 'button', onclick: reset, title: 'Reset or new board', 'aria-label': 'Reset' }, el('span.wide-only', {}, 'Reset …'), el('span.narrow-only', { 'aria-hidden': 'true' }, icon('reset'))),
-        el('button.btn.success.submit', {
-          type: 'button', onclick: submit, disabled: !allPlaced(),
-          title: allPlaced() ? 'Check your solution' : 'Place everyone first',
-        }, state.solved ? '✓ Solved' : 'Submit'),
+        submitButton(),
         fullscreenButton()),
-      el('header.case-head', { style: { '--h': theme.hue } },
-        el('p.case-campaign', {}, custom ? `${theme.title} · made by you` : theme.title),
-        el('h1', {}, `${theme.icon} ${caseName}`, el('small', {}, ` · ${n} × ${n} `), difficultyBadge(tries, score)),
-        state.solved
-          ? el('p.story.closed', {}, `Case closed. ${level.people[killer].name} did it.`)
-          : el('p.story', {}, `${level.people[victim].name} was found dead. Place everyone, then name the person who was alone with the victim.`)),
-      el('div.game', { style: { '--h': theme.hue, '--n': n, '--sel': state.selected === null ? 'transparent' : color(state.selected) } },
+      gameBox = el(`div.game${maxed ? '.maxed' : ''}`, { style: { '--h': theme.hue, '--n': n, '--sel': state.selected === null ? 'transparent' : color(state.selected) } },
+        caseHead(),
         el('section.board-side', {},
-          // Each board: a heading with its zoom buttons next to it, then the board.
-          el('div.board-head', {}, el('h2.board-title', {}, 'Floor plan'), drawZoom('zoom')),
           // Split view: the floor plan only shows who stands where; all work happens on the placing board.
-          assists.split ? drawBoard('view') : drawBoard(),
-          assists.split ? [el('div.board-head.second', {}, el('h2.board-title', {}, 'Placing board'), drawZoom('zoomPlacing')), drawBoard()] : null,
-          el('div.tools', {},
-            el('div.segmented', { role: 'group', 'aria-label': 'Tap mode' },
-              el(`button${state.mode === 'note' ? '.on' : ''}`, { type: 'button', title: 'Tap a cell to note who could be there', onclick: () => { state.mode = 'note'; draw(); } }, '✎ Default'),
-              el(`button${state.mode === 'place' ? '.on' : ''}`, { type: 'button', onclick: () => { state.mode = 'place'; draw(); } }, '👤 Place'),
-              el(`button${state.mode === 'mark' ? '.on' : ''}`, { type: 'button', onclick: () => { state.mode = 'mark'; state.selected = null; draw(); } }, '✕ Cross out')),
-            toolHelp(),
-            el('div.options', {},
-              el('div.options-head', {},
-                el('h3', {}, 'Options'),
-                el('button.btn.small', { type: 'button', onclick: resetOptions, title: 'Set all options back to their defaults' }, '↺ Reset')),
-              toggle('shade', 'Shade used rows & columns'),
-              toggle('checks', 'Mark broken rules in people list'),
-              toggle('hidePlaced', 'Auto-hide placed persons at other cells'),
-              toggle('pulseHidden', 'Also blink cells with hidden person dots'),
-              toggle('split', 'Show separate board for placing'),
-              toggle('showNots', 'Use "can\'t be here" notes'))),
+          boardPart('zoom', 'Floor plan', assists.split ? 'view' : 'main'),
+          assists.split ? boardPart('zoomPlacing', 'Placing board', 'main') : null),
+        el('div.tools', {},
+          el('div.undo-row', {}, undoButtons(true)),
+          el('div.segmented', { role: 'group', 'aria-label': 'Tap mode' },
+            el(`button${state.mode === 'note' ? '.on' : ''}`, { type: 'button', title: 'Tap a cell to note who could be there', onclick: () => { state.mode = 'note'; draw(); } }, '✎ Default'),
+            el(`button${state.mode === 'place' ? '.on' : ''}`, { type: 'button', onclick: () => { state.mode = 'place'; draw(); } }, '👤 Place'),
+            el(`button${state.mode === 'mark' ? '.on' : ''}`, { type: 'button', onclick: () => { state.mode = 'mark'; state.selected = null; draw(); } }, '✕ Cross out')),
+          maxed ? submitButton() : null),
+        el('div.more', {},
+          toolHelp(),
+          el('div.options', {},
+            el('div.options-head', {},
+              el('h3', {}, 'Options'),
+              el('button.btn.small', { type: 'button', onclick: resetOptions, title: 'Set all options back to their defaults' }, '↺ Reset')),
+            toggle('shade', 'Shade used rows & columns'),
+            toggle('checks', 'Mark broken rules in people list'),
+            toggle('hidePlaced', 'Auto-hide placed persons at other cells'),
+            toggle('pulseHidden', 'Also blink cells with hidden person dots'),
+            toggle('split', 'Show separate board for placing'),
+            toggle('showNots', 'Use "can\'t be here" notes')),
           el('h3.legend-title', {}, 'Rooms'),
           drawLegend(),
-          drawObjectLegend(),
-          el('div.flash', { role: 'status' })),
+          drawObjectLegend()),
+        el('div.flash', { role: 'status' }),
         el('section.side', { onscroll: e => { sideTop = e.target.scrollTop; } },
-          drawRules(),
-          drawFacts(),
-          el('h2', {}, 'People'),
-          el('p.hint', {}, 'Tap a person to light up their cell and notes on the board. Tap again to turn it off.'),
-          drawPeople())),
+          rulesParts()),
+        // Instead of the column above: portrait, narrow screens, max mode, or when it would have to scroll (see CSS).
+        el('button.btn.primary.rules-fab', { type: 'button', onclick: openRules }, '📜 Rules')),
     );
-    for (const key of Object.keys(zooms)) if (frameOf(key)) setZoom(key, Math.min(zooms[key], Math.max(1, maxZoom(key))), false);
+    if (maxed) fitMaxed(); else fitBoards();
+    maxScroll()?.scrollTo(scrollLeft, scrollTop);
     window.scrollTo(0, scrollY);
     app.querySelector('.side').scrollTop = sideTop;
   }
@@ -13163,6 +13386,13 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
 
 
 const app = document.getElementById('app');
+
+// E-book readers: html.eink turns all animations off (see CSS). Most of them
+// can only be told by the browser name; PocketBook says that its screen is fast.
+// Kindle Fire is a tablet with a normal screen.
+if (/pocketbook|kindle(?! fire)|kobo|tolino/i.test(navigator.userAgent) || window.matchMedia('(update: slow)').matches) {
+  document.documentElement.classList.add('eink');
+}
 
 const RULE_LABEL = {
   ranks: '👑 Ranks', trades: '🏹 Trades', glyphs: '🌙 Seals', sea: '🌊 Sea', bandits: '⭐ Bandits',

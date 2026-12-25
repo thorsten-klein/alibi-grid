@@ -14,7 +14,7 @@ for (const name of Object.keys(RULE_CASES)) {
   test(`${name}: rules, legend, people, hints and results`, async ({ page }) => {
     const { level } = RULE_CASES[name];
     await page.goto(ruleLink(name));
-    await expect(page.locator('.case-head h1')).toContainText('Your case');
+    await expect(page.locator('.case-campaign + h1')).toContainText('Your case');
     // Special rules and case facts, with their "Show" links.
     if (level.rules?.length) await expect(page.locator('.rules-box h3').first()).toHaveText('Special rules');
     for (const link of await page.locator('.rules-box .ref').all()) {

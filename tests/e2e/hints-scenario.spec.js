@@ -59,8 +59,8 @@ const STEPS = [
 
 test('the case opens: 6×6 at Blackwood Manor, Victor is the victim', async ({ page }) => {
   await page.goto(CASE());
-  await expect(page.locator('.case-head .case-campaign')).toContainText('Blackwood Manor');
-  await expect(page.locator('.case-head h1')).toContainText('6 × 6');
+  await expect(page.locator('.case-campaign')).toContainText('Blackwood Manor');
+  await expect(page.locator('.case-campaign + h1')).toContainText('6 × 6');
   await expect(page.locator('.case-head .story')).toContainText('Victor the vicar was found dead');
 });
 

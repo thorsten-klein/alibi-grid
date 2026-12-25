@@ -95,6 +95,17 @@ Same words everywhere (on a touch screen, tap instead of click):
 - **Get hints:** your next step from your own board. "Show full deduction story" shows the whole solution.
 - **Share:** links to the empty board or to your board with notes.
 - Each board has its own zoom buttons next to its heading. Fullscreen is top right.
+- In landscape the case title is in the top bar, and the tools, rules and people are right of the board. In portrait the tools are below it.
+  When the rules do not fit there without scrolling, the "Rules" button opens them instead.
+- By default a board is as big as fits, with the tools still on screen. "↺ Reset" in the options brings this size back.
+- "Maximize board" fills the window: only the title, the board, the tools, Undo, Redo, Submit and Rules.
+  In landscape the board has the full height and the rest is on its right.
+  Its rules dialog is big, with two columns, so mostly all rules fit without scrolling.
+  The story shows when there is space for it.
+  Zoom in there to scroll around the board. Press the button again (or Escape) to go back.
+- Portrait and narrow screens show only the board. The "Rules" button at the bottom right opens the rules and people.
+  Pick a person or drag one out, and the board comes back.
+- E-book readers (PocketBook, Kindle, Kobo, Tolino) show no animations.
 - **Custom level…** (card on the home screen): pick the board size, difficulty, special rules and case facts, then Generate.
   "Import from other game" copies the rules from another case link.
   The case lives in its link, so you can share it.
@@ -172,8 +183,8 @@ npm run coverage          # the same with coverage: fails below 100%
 - Coverage counts `js/*.js` (not the bundle and the level data). A line the tests can not
   reach yet is marked `/* v8 ignore next */` with the reason.
 
-GitHub Actions runs it all on every push to `master`: unit tests and 4 shards of browser
-tests in parallel, then one job that merges the coverage.
+GitHub Actions runs it all on every push to `master`: the level check (16 shards),
+unit tests (16 shards) and browser tests (4 shards) in parallel, then one job that merges the coverage.
 
 ## Files
 

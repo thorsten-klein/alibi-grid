@@ -135,7 +135,7 @@ test.describe('state', () => {
       for (let k = 0; k < 205; k++) c().dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     });
     let undos = 0;
-    const undo = page.getByRole('button', { name: 'Undo' });
+    const undo = page.locator('.tools').getByRole('button', { name: 'Undo' });
     while (await undo.isEnabled()) { await page.evaluate(() => document.querySelector('[aria-label="Undo"]').click()); undos++; }
     expect(undos).toBe(200);
   });
@@ -183,7 +183,7 @@ test.describe('odd cases', () => {
 
   test('a case the hints can not solve step by step: no badge, and "similar" leaves the difficulty', async ({ page }) => {
     await open(page, null, { ...LEVEL, tries: -1 });
-    await expect(page.locator('.case-head .difficulty')).toHaveCount(0);
+    await expect(page.locator('.case-campaign + h1 .difficulty')).toHaveCount(0);
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     await page.evaluate(() => document.getElementById('dialog').close('similar'));
     await expect(page.locator('.maker-status')).toContainText('of your last case are set');
@@ -224,12 +224,12 @@ test.describe('odd cases', () => {
   test('a link to an old case without a stored difficulty works it out', async ({ page }) => {
     const { tries, hard, hardest, steps, ...old } = LEVEL;
     await page.goto(levelLink('manor', old));
-    await expect(page.locator('.case-head .difficulty')).toHaveAttribute('title', /"what if" step/);
-    await expect(page.locator('.case-head .difficulty')).toHaveAttribute('title', /hard step/);
+    await expect(page.locator('.case-campaign + h1 .difficulty')).toHaveAttribute('title', /"what if" step/);
+    await expect(page.locator('.case-campaign + h1 .difficulty')).toHaveAttribute('title', /hard step/);
     // An old link the hints can not solve step by step (one clue only): no badge.
     await page.goto(levelLink('manor', { ...old, clues: old.clues.slice(0, 1) }));
-    await expect(page.locator('.case-head h1')).toBeVisible();
-    await expect(page.locator('.case-head .difficulty')).toHaveCount(0);
+    await expect(page.locator('.case-campaign + h1')).toBeVisible();
+    await expect(page.locator('.case-campaign + h1 .difficulty')).toHaveCount(0);
   });
 });
 

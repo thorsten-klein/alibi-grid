@@ -11,6 +11,13 @@ import { renderGame, showHelp } from './game.js';
 
 const app = document.getElementById('app');
 
+// E-book readers: html.eink turns all animations off (see CSS). Most of them
+// can only be told by the browser name; PocketBook says that its screen is fast.
+// Kindle Fire is a tablet with a normal screen.
+if (/pocketbook|kindle(?! fire)|kobo|tolino/i.test(navigator.userAgent) || window.matchMedia('(update: slow)').matches) {
+  document.documentElement.classList.add('eink');
+}
+
 const RULE_LABEL = {
   ranks: '👑 Ranks', trades: '🏹 Trades', glyphs: '🌙 Seals', sea: '🌊 Sea', bandits: '⭐ Bandits',
   distance: '↔️ Keep distance', fullhouse: '🏠 Full house', couples: '💞 Couples', parity: '⚖️ Even & odd',

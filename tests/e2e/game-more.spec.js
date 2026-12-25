@@ -29,6 +29,7 @@ test('rare clue kinds: bandits and tasks', async ({ page }) => {
   const { theme, level } = RULE_CASES.tasks;
   const trade = TRADES[level.tasks[0][0]].id; // stored tasks name the trade by its number
   const clues = [...level.clues, [0, 'bandit'], [1, 'notBandit'], [0, 'withBandit'], [1, 'task', trade], [0, 'taskEither', [trade, trade]], [1, 'noTask']];
+  await page.setViewportSize({ width: 1900, height: 1800 }); // room for all clues next to the board
   await page.goto(levelLink(theme, { ...level, clues }));
   const side = page.locator('.side');
   await expect(side).toContainText('Was a bandit.');
@@ -172,7 +173,7 @@ test('small things: undo brings notes back, flashes fade, refused fullscreen, ma
   await open(page, { pos: [-1, 6, -1, -1, -1, -1], notes: { r1: [0], 1: [0] }, nots: { 2: [1] } });
   // Undo after a change restores notes and "can't be here" notes.
   await cell(page, 7).click({ button: 'right' });
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.locator('.tools').getByRole('button', { name: 'Undo' }).click();
   await expect(cell(page, 1).locator('.mini')).toHaveText('A');
   // A flash goes away after a while.
   await cell(page, 3).click();
@@ -194,8 +195,11 @@ test('small things: undo brings notes back, flashes fade, refused fullscreen, ma
   await expect(page.getByRole('button', { name: 'Fullscreen' })).toBeVisible();
 });
 
-test('a window that gets very narrow: even the smallest zoom is too big, so the board goes to 50%', async ({ page }) => {
+test('a window that gets very narrow: the board still fits its width', async ({ page }) => {
   await open(page);
-  await page.setViewportSize({ width: 40, height: 700 });
+  await page.setViewportSize({ width: 150, height: 700 });
+  const right = () => page.locator('.board-frame').first().evaluate(e => e.getBoundingClientRect().right);
+  await expect.poll(right).toBeLessThanOrEqual(150);
+});
   await expect(page.locator('.board-frame').first()).toHaveCSS('zoom', '0.5');
 });
