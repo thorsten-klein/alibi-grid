@@ -1031,13 +1031,15 @@ html.eink .campaign-card:hover { transform: none; }
 .bar-case .case-campaign { font-size: 0.72rem; line-height: 1.2; }
 .bar-case h1 { font-size: 1.25rem; line-height: 1.3; }
 .bar-case small { font-family: var(--sans); font-size: 0.85rem; font-weight: 400; color: var(--muted); }
-@media (orientation: landscape) and (max-width: 1000px) {
+@media (orientation: landscape) and (max-width: 1120px) {
   .topbar.with-case { gap: 4px; }
   .topbar.with-case .topbar-title { font-size: 1.05rem; }
   .topbar.with-case .bar-logo { width: 30px; height: 30px; margin-right: 5px; }
   .bar-case { padding-left: 8px; margin-left: 4px; }
   .topbar.with-case .btn { min-height: 36px; padding-inline: 10px; }
   .topbar.with-case .btn.icon { width: 36px; padding: 0; }
+  .topbar.with-case .btn:has(.btn-text) { gap: 4px; padding-inline: 8px; font-size: 0.85rem; }
+  .topbar.with-case .btn.submit { min-width: 0; padding-inline: 12px; font-size: 0.88rem; }
   .bar-case h1 { font-size: 0.95rem; }
   .bar-case small { font-size: 0.72rem; }
   .bar-case .difficulty { padding: 0 6px; font-size: 0.65rem; }
@@ -1045,7 +1047,7 @@ html.eink .campaign-card:hover { transform: none; }
 }
 
 /* Small phones on their side: one row for all, so the buttons show only their icon. */
-@media (orientation: landscape) and (max-width: 839px) {
+@media (orientation: landscape) and (max-width: 899px) {
   .topbar.with-case .btn-text { display: none; }
   .topbar.with-case .btn:has(.btn-text) { width: 36px; padding: 0; justify-content: center; }
 }

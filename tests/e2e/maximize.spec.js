@@ -266,17 +266,15 @@ test('turning the device moves the title between the top bar and the page', asyn
   await expect(page.locator('.topbar').locator(title)).toHaveCount(0);
 });
 
-test('phone on its side: button texts only where the longest title still fits', async ({ page }) => {
-  await page.setViewportSize({ width: 839, height: 390 });
+test('landscape: the longest title fits next to the buttons, and their texts show from 900 px', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 390 });
   await page.goto('/index.html#/c/manor/168');
   const title = page.locator('.bar-case h1');
-  const fits = () => title.evaluate(e => e.scrollWidth <= e.clientWidth);
-  const text = page.locator('.topbar .btn-text').first();
-  await expect(text).toBeHidden();
-  expect(await fits()).toBe(true);
-  await page.setViewportSize({ width: 844, height: 390 });
-  await expect(text).toBeVisible();
-  expect(await fits()).toBe(true);
+  for (const [width, texts] of [[800, 0], [899, 0], [900, 3], [1000, 3], [1120, 3], [1121, 3]]) {
+    await page.setViewportSize({ width, height: 390 });
+    await expect(page.locator('.topbar .btn-text:visible')).toHaveCount(texts);
+    expect(await title.evaluate(e => e.scrollWidth <= e.clientWidth), `${width} px`).toBe(true);
+  }
 });
 
 for (const size of [{ width: 863, height: 360 }, { width: 915, height: 412 }]) {
