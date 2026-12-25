@@ -7,7 +7,7 @@ import { clueState, murdererOf, victimIndex, factCells, CELL_FACTS, featureCells
 import { deduce, caseScore } from './hints.js';
 import { loadLevel, saveLevel, levelKey, isClosed, getSetting, setSetting } from './storage.js';
 import { qrCode } from './qr.js';
-import { el, showDialog, personColor, roomHue, icon, copyText, encodeData, logo, difficultyBadge, windowLine, sofaPairs, SVG_NS } from './ui.js';
+import { el, showDialog, personColor, roomHue, icon, copyText, encodeData, logo, difficultyBadge, windowLine, sofaPairs, SVG_NS, zoomIcon } from './ui.js';
 
 export function showHelp() {
   return showDialog({
@@ -1389,12 +1389,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
 
   // Zoom buttons of one board, next to its heading.
   function drawZoomButtons(key) {
-    const lens = '<circle cx="10" cy="10" r="6.5"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="7" y1="10" x2="13" y2="10"/>';
-    const btn = (cls, title, plus, d) => {
-      const b = el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => (maxed ? zoomMaxed(d) : keepZoom(key, nextZoom(key, d))) });
-      b.innerHTML = `<svg class="zicon" viewBox="0 0 24 24" aria-hidden="true">${lens}${plus ? '<line x1="10" y1="7" x2="10" y2="13"/>' : ''}</svg>`;
-      return b;
-    };
+    const btn = (cls, title, plus, d) => el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => (maxed ? zoomMaxed(d) : keepZoom(key, nextZoom(key, d))) }, zoomIcon(plus));
     return el('div.zoom-box', { 'data-zoom': key }, btn('zoom-out', 'Smaller board', false, -1), btn('zoom-in', 'Bigger board', true, 1));
   }
 

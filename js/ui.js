@@ -126,6 +126,16 @@ export function roomHue(theme, k) {
   return Math.round((theme.hue + k * 137.5) % 360);
 }
 
+// A magnifier with + (zoom in) or − (zoom out). For the board and the campaign.
+export function zoomIcon(plus) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'zicon');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = `<circle cx="10" cy="10" r="6.5"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="7" y1="10" x2="13" y2="10"/>${plus ? '<line x1="10" y1="7" x2="10" y2="13"/>' : ''}`;
+  return svg;
+}
+
 // Line icons (stroke style).
 const LINE_ICONS = {
   share: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>' +
