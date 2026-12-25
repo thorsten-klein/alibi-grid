@@ -132,3 +132,14 @@ test('small phone: the hint stays, the story makes room for the board', async ({
   await page.setViewportSize({ width: 390, height: 1000 });
   await expect(page.locator('.story')).toBeVisible();
 });
+
+test('phone on its side: the rules get smaller to fit; a tap on plain text keeps the dialog open', async ({ page }) => {
+  await page.setViewportSize({ width: 863, height: 360 });
+  await page.goto(LINK);
+  await fab(page).click();
+  const zoom = await dialog(page).locator('.rules-view').evaluate(e => Number(e.style.zoom));
+  expect(zoom).toBeLessThan(0.95);
+  expect(zoom).toBeGreaterThanOrEqual(0.7);
+  await dialog(page).getByRole('heading', { name: 'People' }).click();
+  await expect(dialog(page)).toBeVisible();
+});
