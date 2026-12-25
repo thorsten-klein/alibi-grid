@@ -10,7 +10,7 @@ test('every campaign case survives decode and encode', () => {
   for (const c of CAMPAIGNS) {
     const theme = themeById(c.theme);
     for (const raw of c.levels) {
-      const { group, extra, ...rest } = raw;
+      const { id, group, extra, ...rest } = raw;
       assert.deepEqual(encodeLevel(theme, decodeLevel(theme, raw)), rest);
     }
   }
