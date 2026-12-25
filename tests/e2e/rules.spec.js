@@ -25,7 +25,10 @@ for (const name of Object.keys(RULE_CASES)) {
       await link.click();
     }
     // Legend: every room and every object or mark.
-    for (const b of await page.locator('.legend button.chip, .object-legend button.key').all()) await b.click();
+    for (const tab of ['Rooms', 'Objects']) {
+      await page.getByRole('tab', { name: tab }).click();
+      for (const b of await page.locator('.room-legend button.chip, .object-legend button.key').all()) await b.click();
+    }
     // Every person's board, and their clue links there.
     const n = await page.locator('li.person').count();
     for (let k = 0; k < n; k++) {

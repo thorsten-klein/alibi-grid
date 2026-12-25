@@ -3,7 +3,7 @@
 import { DIFFICULTY, difficultyIndex } from './generator.js';
 import { ICON_ART, ICON_SHADES, iconKey, splitIcons } from './icons.js';
 
-const SVG = 'http://www.w3.org/2000/svg';
+export const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Props and children that el() leaves out.
 const isEmpty = v => v === undefined || v === null || v === false;
@@ -27,13 +27,13 @@ export function iconRef(emoji) {
   const key = iconKey(emoji);
   if (!artIds.has(key)) {
     if (!art) {
-      art = document.createElementNS(SVG, 'svg');
+      art = document.createElementNS(SVG_NS, 'svg');
       art.setAttribute('class', 'icon-art');
       art.setAttribute('aria-hidden', 'true');
       art.innerHTML = `<defs>${ICON_SHADES}</defs>`;
       document.body.append(art);
     }
-    const symbol = document.createElementNS(SVG, 'symbol');
+    const symbol = document.createElementNS(SVG_NS, 'symbol');
     symbol.id = `art-${artIds.size}`;
     for (const [k, v] of Object.entries({
       viewBox: '0 0 24 24', fill: 'none', stroke: '#33271f', 'stroke-width': 0.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
@@ -47,10 +47,10 @@ export function iconRef(emoji) {
 
 // Our own picture for an emoji, as big as the text around it.
 function emojiIcon(key) {
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('class', 'emo');
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'emoji-icon');
   svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(SVG, 'use');
+  const use = document.createElementNS(SVG_NS, 'use');
   use.setAttribute('href', iconRef(key));
   svg.append(use);
   return svg;
@@ -127,7 +127,7 @@ export function roomHue(theme, k) {
 }
 
 // Line icons (stroke style).
-const ICONS = {
+const LINE_ICONS = {
   share: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>' +
     '<line x1="8.6" y1="10.6" x2="15.4" y2="7.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="16.6"/>',
   fullscreen: '<polyline points="4 9 4 4 9 4"/><polyline points="15 4 20 4 20 9"/><polyline points="20 15 20 20 15 20"/><polyline points="9 20 4 20 4 15"/>',
@@ -144,7 +144,7 @@ const ICONS = {
 };
 export function icon(name) {
   const span = el('span.icon', { 'aria-hidden': 'true' });
-  span.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[name]}</svg>`;
+  span.innerHTML = `<svg viewBox="0 0 24 24">${LINE_ICONS[name]}</svg>`;
   return span;
 }
 

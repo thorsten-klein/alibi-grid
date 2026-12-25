@@ -346,7 +346,7 @@ test.describe('undo, reset and options', () => {
     await person(page, 'Alma').locator('.person-head').click();
     await page.getByText('Shade used rows & columns').click();
     await expect(page.locator('button.cell.shaded')).toHaveCount(0);
-    await page.getByText('Mark broken rules in people list').click();
+    await page.getByText('Mark broken clues in people list').click();
     await expect(person(page, 'Celia').locator('li.ok')).toHaveText('Was in row 4.');
     await page.getByText('Auto-hide placed persons at other cells').click();
     await expect(cell(page, 9).locator('.mini')).toHaveText('A');
@@ -388,12 +388,55 @@ test.describe('undo, reset and options', () => {
     await expect(page.getByRole('button', { name: 'Bigger board' }).first()).toBeDisabled();
   });
 
+  test('tabs: Options, Rooms and Objects, by click and arrow keys; the open one is kept', async ({ page }) => {
+    await open(page);
+    const tab = name => page.getByRole('tab', { name });
+    const parts = { Options: '.options', Rooms: '.room-legend', Objects: '.object-legend' };
+    const expectOpen = async name => {
+      await expect(tab(name)).toHaveAttribute('aria-selected', 'true');
+      for (const [other, part] of Object.entries(parts)) await expect(page.locator(part)).toHaveCount(other === name ? 1 : 0);
+    };
+    await expectOpen('Options');
+    await tab('Rooms').click();
+    await expectOpen('Rooms');
+    // One row per room, and one per object.
+    const expectRows = async buttons => {
+      const tops = await page.locator(buttons).evaluateAll(all => all.map(e => e.offsetTop));
+      expect(tops.length).toBeGreaterThan(1);
+      expect(new Set(tops).size).toBe(tops.length);
+    };
+    await expectRows('.room-legend button.chip');
+    await page.keyboard.press('ArrowRight');
+    await expectOpen('Objects');
+    await expectRows('.object-legend button.key');
+    // Doors and windows look as on the board.
+    for (const bar of ['door', 'window-glass']) {
+      const color = q => page.locator(q).first().evaluate(e => getComputedStyle(e).stroke);
+      expect(await color(`.object-legend .${bar}`)).toBe(await color(`.features .${bar}`));
+    }
+    await page.keyboard.press('ArrowRight'); // around the end
+    await expectOpen('Options');
+    await page.keyboard.press('ArrowLeft');
+    await expectOpen('Objects');
+    await expect(tab('Objects')).toBeFocused();
+    await page.keyboard.press('a'); // other keys do nothing
+    await page.reload();
+    await expectOpen('Objects');
+    // The tools stand in the middle of their column.
+    // The tabs stand in the middle of the page.
+    const middle = q => page.locator(q).evaluate(e => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; });
+    expect(await middle('.tool-box')).toBeCloseTo(await middle('.tools'), 0);
+    expect(await middle('.info')).toBeCloseTo(await middle('.more'), 0);
+  });
+
   test('legend: rooms and objects light up their cells', async ({ page }) => {
     await open(page);
-    await page.locator('.legend button.chip').first().click();
+    await page.getByRole('tab', { name: 'Rooms' }).click();
+    await page.locator('.room-legend button.chip').first().click();
     await expect(page.locator('button.cell.hl').first()).toBeVisible();
-    await page.locator('.legend button.chip').first().click();
+    await page.locator('.room-legend button.chip').first().click();
     await expect(page.locator('button.cell.hl')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Objects' }).click();
     for (const k of await page.locator('.object-legend button.key').all()) {
       await k.click();
       await expect(page.locator('button.cell.hl').first()).toBeVisible();

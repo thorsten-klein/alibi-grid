@@ -11,7 +11,6 @@ test('every emoji in the code has a picture', () => {
     const code = readFileSync(new URL(`../../js/${file}.js`, import.meta.url), 'utf8');
     for (const { text } of splitIcons(code)) for (const [sign] of (text || '').matchAll(/\p{Extended_Pictographic}/gu)) missing.add(sign);
   }
-  missing.delete('✎'); // a plain text sign
   assert.deepEqual([...missing], []);
 });
 
@@ -19,7 +18,8 @@ test('splitIcons cuts a text into words and icons', () => {
   assert.deepEqual(splitIcons('no icon'), [{ text: 'no icon' }]);
   assert.deepEqual(splitIcons(''), []);
   assert.deepEqual(splitIcons('a ⚖️ b🏴‍☠️'), [{ text: 'a ' }, { icon: '⚖' }, { text: ' b' }, { icon: '🏴‍☠' }]);
-  // A sign without a picture stays text.
+  // A sign or an emoji without a picture stays text.
   assert.deepEqual(splitIcons('✎ Default'), [{ text: '✎ Default' }]);
+  assert.deepEqual(splitIcons('a 🦄 b'), [{ text: 'a 🦄 b' }]);
   assert.ok(ICON_ART[iconKey('⚖️')]);
 });

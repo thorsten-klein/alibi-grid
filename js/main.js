@@ -3,7 +3,7 @@
 import { CAMPAIGNS } from './levels.js';
 import { THEMES, themeById, themeRules, ruleText, blockingSet, tradeById, GLYPHS } from './themes.js';
 import { loadLevel, saveLevel, levelKey, isClosed, savedLevels, getSetting, setSetting } from './storage.js';
-import { el, decodeData, encodeData, showDialog, icon, logo, difficultyBadge, roomHue, windowLine, sofaPairs, iconRef } from './ui.js';
+import { el, decodeData, encodeData, showDialog, icon, logo, difficultyBadge, roomHue, windowLine, sofaPairs, iconRef, SVG_NS } from './ui.js';
 import { makeLevel, SIZES, FACT_KINDS, DIFFICULTY, difficultyIndex } from './generator.js';
 import { encodeLevel, decodeLevel } from './levelCodec.js';
 import { RULES } from './rules.js';
@@ -134,8 +134,6 @@ function drawThumb(svg, theme, lv) {
   return svg;
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
 // add(tag, attrs): a new SVG node in attrs.parent (else in svg).
 function svgAdder(svg) {
   return (tag, { parent = svg, ...attrs }) => {
@@ -216,15 +214,14 @@ function thumbTags(add, level) {
 
 // A big green tick that covers a whole case card.
 function caseTick() {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
+  const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('class', 'case-tick');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Solved');
   for (const cls of ['tick-halo', 'tick-line']) {
-    const line = document.createElementNS(NS, 'polyline');
+    const line = document.createElementNS(SVG_NS, 'polyline');
     line.setAttribute('points', '24,54 42,72 78,30');
     line.setAttribute('class', cls);
     svg.append(line);

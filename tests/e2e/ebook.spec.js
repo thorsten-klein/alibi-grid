@@ -1,4 +1,4 @@
-// E-book readers: no animations and no big soft shadows.
+// E-book readers: no animations, no big soft shadows, and pictures drawn only near the screen.
 
 import { test, expect } from './fixtures.js';
 
@@ -57,7 +57,7 @@ test('a campaign draws its pictures only near the screen, with our own icons', a
   await expect(thumbs.last().locator('*')).toHaveCount(0);
   await thumbs.last().scrollIntoViewIfNeeded();
   await expect(thumbs.last().locator('.thumb-frame')).toBeAttached();
-  await expect(page.locator('.campaign-icon .emo use')).toHaveAttribute('href', /^#art-/);
+  await expect(page.locator('.campaign-icon .emoji-icon use')).toHaveAttribute('href', /^#art-/);
   await expect(page.locator('#app')).not.toContainText(/\p{Emoji_Presentation}/u);
 });
 

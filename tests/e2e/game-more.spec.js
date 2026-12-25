@@ -84,7 +84,8 @@ test('pulses: a column box note and a crossed cell of the selected person', asyn
 test('split view: placed people and lit cells on the floor plan', async ({ page }) => {
   await open(page, { pos: [5, -1, 14, -1, -1, -1] });
   await page.getByText('Show separate board for placing').click();
-  await page.locator('.legend button.chip').first().click();
+  await page.getByRole('tab', { name: 'Rooms' }).click();
+  await page.locator('.room-legend button.chip').first().click();
   const view = page.locator('.board-frame.view-only');
   await expect(view.locator('.token')).toHaveText(['A', 'V']);
   await expect(view.locator('.cell.hl').first()).toBeVisible();
@@ -123,7 +124,7 @@ test('a solved board: no person board; the person board shows others dimmed and 
 
 test('a click right after a drag does not select; other keys do nothing; broken clues are marked', async ({ page }) => {
   await open(page, { pos: [-1, -1, -1, 0, -1, -1] }); // Celia in row 1: her clue is broken
-  await page.getByText('Mark broken rules in people list').click();
+  await page.getByText('Mark broken clues in people list').click();
   await expect(person(page, 'Celia').locator('li.no')).toHaveText('Was in row 4.');
   const tok = await person(page, 'Basil').locator('.token').boundingBox();
   await page.mouse.move(...mid(tok));

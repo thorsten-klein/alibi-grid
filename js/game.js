@@ -6,7 +6,7 @@ import { blockingSet, colName, RANKS, COURT, GLYPHS, SEA, LAWFUL, tradeById, rul
 import { clueState, murdererOf, victimIndex, factCells, CELL_FACTS, featureCells, compareText } from './rules.js';
 import { deduce, caseScore } from './hints.js';
 import { loadLevel, saveLevel, levelKey, isClosed, getSetting, setSetting } from './storage.js';
-import { el, showDialog, personColor, roomHue, icon, copyText, encodeData, logo, difficultyBadge, windowLine, sofaPairs } from './ui.js';
+import { el, showDialog, personColor, roomHue, icon, copyText, encodeData, logo, difficultyBadge, windowLine, sofaPairs, SVG_NS } from './ui.js';
 
 export function showHelp() {
   return showDialog({
@@ -162,7 +162,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       parts.push(`<line class="window" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><line class="window-glass" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`);
     }
     if (!parts.length) return null;
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'features');
     svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
     svg.setAttribute('preserveAspectRatio', 'none');
@@ -180,7 +180,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       if (rv.dir === 'v') pts.push(`${c},${k}`, `${c},${k + 1}`);
       else pts.push(`${k},${c}`, `${k + 1},${c}`);
     });
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('class', 'river');
     svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
     svg.setAttribute('preserveAspectRatio', 'none');
@@ -313,7 +313,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
     };
     const cellAt = ev => document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.board-frame:not(.view-only) .board .cell, .board-frame .note-cell');
     const showGhost = (x, y) => {
-      closeRules(); // dragged out of the rules dialog: show the board
+      closeClues(); // dragged out of the clues dialog: show the board
       ghost = el(`span.token.drag-ghost${p === victim ? '.victim' : ''}`, { style: { '--pc': color(p) } }, letter(p));
       document.body.append(ghost);
       ghost.style.left = `${x}px`;
@@ -1086,7 +1086,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
             el(`span.token${q === victim ? '.victim' : ''}`, { style: { '--pc': color(q) } }, letter(q)),
             el('strong', {}, level.people[q].name), badges(q),
             q === victim ? el('span.tag', {}, '💀') : null),
-          el('ul.clues', {}, q === victim ? victimRule() : null,
+          el('ul.clues', {}, q === victim ? victimClue() : null,
             level.clues.filter(cl => cl.p === q).map(cl => el('li', {}, clueNodes(cl, plain))))))));
     };
     const scrollToPerson = () => {
@@ -1240,7 +1240,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       sizeBoards();
       if (fits && zooms.zoom <= size * 1.01) { story.hidden = false; sizeBoards(); }
     }
-    // The rules column would have to scroll: show the Rules button instead.
+    // The clues column would have to scroll: show the Clues button instead.
     const side = app.querySelector('.side');
     gameBox.classList.remove('tight');
     gameBox.classList.toggle('tight', side.scrollHeight > side.clientHeight);
@@ -1258,10 +1258,10 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       if (kept[key] !== 'max') setZoom(key, Math.min(kept[key], widthZoom(key)));
     }
     // What must stay on screen. Landscape: the boards. Portrait: also the tool switch
-    // below them, and it must not be under the Rules button.
+    // below them, and it must not be under the Clues button.
     const landscape = isLandscape();
     const last = landscape ? frameOf(keys.at(-1)) : app.querySelector('.segmented');
-    const limit = document.documentElement.clientHeight - (landscape ? 8 : app.querySelector('.rules-fab').offsetHeight + 24);
+    const limit = document.documentElement.clientHeight - (landscape ? 8 : app.querySelector('.clues-fab').offsetHeight + 24);
     const free = () => limit - last.getBoundingClientRect().bottom - window.scrollY;
     if (max.length) {
       const boxes = max.map(key => frameOf(key).getBoundingClientRect());
@@ -1354,8 +1354,8 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
   };
   document.addEventListener('keydown', onEscape);
 
-  // Zoom buttons right below the bottom left corner of one board.
-  function drawZoom(key) {
+  // Zoom buttons of one board, next to its heading.
+  function drawZoomButtons(key) {
     const lens = '<circle cx="10" cy="10" r="6.5"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="7" y1="10" x2="13" y2="10"/>';
     const btn = (cls, title, plus, d) => {
       const b = el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => (maxed ? zoomMaxed(d) : keepZoom(key, nextZoom(key, d))) });
@@ -1714,19 +1714,19 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       mark === 'yes' ? el('span.pmark.yes', { 'aria-hidden': 'true' }, '✓') : null,
       mark === 'no' ? el('span.pmark.no', { 'aria-hidden': 'true' }) : null);
     };
-    // The person's clues and rules.
-    const personRules = () => {
+    // The person's clues.
+    const personClues = () => {
       const rank = level.rank?.[p];
       const trade = level.trade?.[p];
       const workSpots = tags.some(t => t?.startsWith('t:'));
       const clues = level.clues.filter(cl => cl.p === p);
-      return el('div.person-rules', {},
-        el('div.person-rules-head', {},
+      return el('div.person-clues', {},
+        el('div.person-clues-head', {},
           tokenEl(p),
           el('strong', {}, level.people[p].name), badges(p),
           p === victim ? el('span.tag', {}, '💀 victim') : null),
         el('ul.clues', {},
-          p === victim ? victimRule() : null,
+          p === victim ? victimClue() : null,
           clues.map(cl => el('li', {}, clueNodes(cl, localLink))),
           rank ? el('li', {}, `${RANKS[rank].icon} ${RANKS[rank].name}: ${rankRule[rank]}`) : null,
           trade && workSpots ? el('li', {}, `${tradeById(trade).icon} May use ${tradeById(trade).name.toLowerCase()} work spots only.`) : null,
@@ -1736,7 +1736,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       const board = el('div.board', { style: { '--n': n } }, riverSvg(), featureSvg());
       for (let i = 0; i < n * n; i++) board.append(personCell(i));
       wrap.replaceChildren(
-        personRules(),
+        personClues(),
         // A legend, not a tool choice.
         el('div.person-legend', {},
           el('span', {}, el('span.legend-yes', {}, '✓'), ' Can be here'),
@@ -1888,19 +1888,19 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
     return [lane('rows', i => Math.floor(i / n)), lane('cols', i => i % n)];
   }
 
-  // Another person in a rule: their name, then their colored dot.
+  // Another person in a clue: their name, then their colored dot.
   function personRef(p) {
     return el('span.person-ref', {},
       el('strong', { style: { color: color(p) } }, level.people[p].name),
       el('span.token.inline', { style: { '--pc': color(p) }, 'aria-hidden': 'true' }, letter(p)));
   }
 
-  // An object in a rule: its icon right after its name.
+  // An object in a clue: its icon right after its name.
   const objIcon = icon => el('span.obj-inline', { 'aria-hidden': 'true' }, icon);
 
   const linkMain = (kind, v, text) => link(kind, v, text);
 
-  // A clickable name in a rule (text may be several nodes, e.g. name and icon).
+  // A clickable name in a clue or special rule (text may be several nodes, e.g. name and icon).
   // A person link selects that person; other links light up cells.
   function link(kind, v, text) {
     if (kind === 'person') {
@@ -1936,8 +1936,8 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
     }
   }
 
-  // The rule that holds for every victim.
-  const victimRule = () => el('li.victim-rule', {}, el('span.victim-skull', {}, '💀'), 'The victim: was alone with the murderer in one and the same room.');
+  // The clue that every victim has.
+  const victimClue = () => el('li.victim-clue', {}, el('span.victim-skull', {}, '💀'), 'The victim: was alone with the murderer in one and the same room.');
 
   function badges(p) {
     const out = [];
@@ -1966,7 +1966,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
   }
 
   // The special rules of this case, with links that light up the board.
-  function drawRules() {
+  function drawSpecialRules() {
     if (!level.rules.length) return null;
     const links = {
       ranks: link('court', 0, `${COURT.icon} court rooms`),
@@ -2025,7 +2025,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
           type: 'button', title: `Where can ${person.name} be?`, 'aria-label': `Where can ${person.name} be?`,
           onclick: async e => {
             e.stopPropagation();
-            await closeRules(); // both use the same dialog element
+            await closeClues(); // both use the same dialog element
             state.selected = p;
             void openPersonBoard(p);
           },
@@ -2033,15 +2033,16 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
           onpointerdown: e => e.stopPropagation(),
           onkeydown: e => e.stopPropagation(),
         }, icon('search')),
-        el('ul.clues', {}, p === victim ? victimRule() : null, clues.map(cl => {
+        el('ul.clues', {}, p === victim ? victimClue() : null, clues.map(cl => {
           const ok = assists.checks ? clueState(level, blocking, cl, state.pos) : null;
           return el(`li${checkClass(ok)}`, {}, clueNodes(cl));
         })));
     }));
   }
 
-  function drawLegend() {
-    return el('div.legend', {}, level.roomNames.map((name, k) =>
+  // Legend for the rooms: color, floor and name.
+  function drawRoomLegend() {
+    return el('div.room-legend', {}, level.roomNames.map((name, k) =>
       el(`button.chip${state.highlight?.kind === 'room' && state.highlight.v === k ? '.on' : ''}${k === level.sea ? '.sea' : ''}`,
         { type: 'button', style: { '--rh': roomHue(theme, k) }, onclick: () => setHighlight({ kind: 'room', v: k }) },
         el(`span.swatch${k === level.sea ? '.sea' : ''}`, { 'aria-hidden': 'true' },
@@ -2081,25 +2082,34 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
     });
   }
 
+  // A door or window as on the board: a bar in a piece of wall.
+  function featureIcon(kind) {
+    const node = el(`span.key-icon.${kind}-key`, { 'aria-hidden': 'true' });
+    const [back, front] = kind === 'door' ? ['door-gap', 'door'] : ['window', 'window-glass'];
+    const line = (cls, from, to) => `<line class="${cls}" x1="${from}" y1="26" x2="${to}" y2="26"/>`;
+    node.innerHTML = `<svg viewBox="0 0 52 52">${line('key-wall', 0, 52)}${line(back, 11, 41)}${line(front, 11, 41)}</svg>`;
+    return node;
+  }
+
   // Legend keys for doors and windows.
   function featureKeys() {
     return [
-      ['door', level.doors?.length, '🚪', 'door', 'a person on either side is "in front of a door"'],
-      ['window', level.windows?.length, '🪟', 'window', 'a person on this cell is "in front of a window"'],
-    ].filter(([, has]) => has).map(([kind, , sym, name, what]) => el(`button.key${state.highlight?.kind === kind ? '.on' : ''}`,
+      ['door', level.doors?.length, 'door', 'a person on either side is "in front of a door"'],
+      ['window', level.windows?.length, 'window', 'a person on this cell is "in front of a window"'],
+    ].filter(([, has]) => has).map(([kind, , name, what]) => el(`button.key${state.highlight?.kind === kind ? '.on' : ''}`,
       { type: 'button', onclick: () => setHighlight({ kind, v: 0 }) },
-      el(`span.key-icon.${kind}-key`, {}, sym),
+      featureIcon(kind),
       el('span', {}, name, el('small', {}, what))));
   }
 
   // Legend for the objects and marks on this board.
   function drawObjectLegend() {
     const items = [...objectKeys(), ...tagKeys(), ...featureKeys()];
-    if (!items.length) return null;
-    return el('div.object-legend', {}, el('h3', {}, 'On the board'), el('div.keys', {}, items));
+    if (!items.length) return el('p.hint.no-objects', {}, 'There are no objects on this board.');
+    return el('div.object-legend', {}, el('div.keys', {}, items));
   }
 
-  // What the current tool does, shown next to the tool switch.
+  // What the current tool does, shown above the tabs.
   function toolHelp() {
     const b = text => el('strong', {}, text);
     const lines = {
@@ -2124,6 +2134,34 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
     return el('ul.tool-help', {}, lines.map(parts => el('li', {}, parts)));
   }
 
+  function drawOptions() {
+    return el('div.options', {},
+      toggle('shade', 'Shade used rows & columns'),
+      toggle('checks', 'Mark broken clues in people list'),
+      toggle('hidePlaced', 'Auto-hide placed persons at other cells'),
+      toggle('pulseHidden', 'Also blink cells with hidden person dots'),
+      toggle('split', 'Show separate board for placing'),
+      toggle('showNots', 'Use "can\'t be here" notes'),
+      el('button.btn.small', { type: 'button', onclick: resetOptions, title: 'Set all options back to their defaults' }, '↺ Reset'));
+  }
+
+  // Below the tools: three tabs. The open one is remembered.
+  const TABS = [['options', 'Options', drawOptions], ['rooms', 'Rooms', drawRoomLegend], ['objects', 'Objects', drawObjectLegend]];
+  let openTab = getSetting('infoTab', 'options');
+  function infoTabs() {
+    const at = TABS.findIndex(([id]) => id === openTab);
+    const show = id => { openTab = id; setSetting('infoTab', id); draw(); document.getElementById(`tab-${id}`).focus(); };
+    // Arrow keys go to the next or last tab, around the ends.
+    const onkeydown = e => {
+      const step = { ArrowRight: 1, ArrowLeft: TABS.length - 1 }[e.key];
+      if (step) show(TABS[(at + step) % TABS.length][0]);
+    };
+    return el('section.info', {},
+      el('div.tabs', { role: 'tablist', 'aria-label': 'Options and legend', onkeydown }, TABS.map(([id, name], k) =>
+        el('button.tab', { type: 'button', id: `tab-${id}`, role: 'tab', 'aria-selected': String(k === at), 'aria-controls': 'tab-panel', tabindex: k === at ? '0' : '-1', onclick: () => show(id) }, name))),
+      el('div.tab-panel', { id: 'tab-panel', role: 'tabpanel', 'aria-labelledby': `tab-${openTab}` }, TABS[at][2]()));
+  }
+
   function toggle(name, label) {
     return el('label.switch', {},
       el('input', {
@@ -2133,19 +2171,19 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       el('span', {}, label));
   }
 
-  // ---- rules dialog (portrait screens) ----
+  // ---- clues dialog (when the clues column does not fit) ----
 
-  let rulesClosed = null; // a promise while the dialog is open
-  let rulesTop = 0; // it opens again where you stopped reading
-  function closeRules() {
-    if (rulesClosed) document.getElementById('dialog').close('');
-    return rulesClosed;
+  let cluesClosed = null; // a promise while the dialog is open
+  let cluesTop = 0; // it opens again where you stopped reading
+  function closeClues() {
+    if (cluesClosed) document.getElementById('dialog').close('');
+    return cluesClosed;
   }
 
-  // Rules, facts and people with their clues.
-  function rulesParts() {
+  // Special rules, facts and people with their clues.
+  function cluesParts() {
     return [
-      drawRules(),
+      drawSpecialRules(),
       drawFacts(),
       el('h2', {}, 'People'),
       el('p.hint', {}, 'Tap a person to light up their cell and notes on the board. Tap again to turn it off.'),
@@ -2153,50 +2191,50 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
     ];
   }
 
-  async function openRules() {
+  async function openClues() {
     const dlg = document.getElementById('dialog');
     // Choosing a person or a link shows something on the board: close the dialog.
     const leave = () => {
       // The second tap of a double tap must not hit the board.
       justDragged = true;
       setTimeout(() => { justDragged = false; }, 400);
-      void closeRules();
+      void closeClues();
     };
-    const body = el('div.rules-view', {
+    const body = el('div.clues-view', {
       onclick: e => { if (e.target.closest('.ref, .person')) leave(); },
       onkeydown: e => { if (e.target.closest('.person-head') && (e.key === 'Enter' || e.key === ' ')) leave(); },
-    }, rulesParts());
-    const keepTop = () => { rulesTop = dlg.scrollTop; };
-    rulesClosed = showDialog({ title: 'Rules and clues', body, buttons: [{ label: 'Close', value: true, primary: true }] });
-    dlg.classList.add('rules-dialog');
+    }, cluesParts());
+    const keepTop = () => { cluesTop = dlg.scrollTop; };
+    cluesClosed = showDialog({ title: 'Clues', body, buttons: [{ label: 'Close', value: true, primary: true }] });
+    dlg.classList.add('clues-dialog');
     if (maxed || isLandscape()) {
       // Max mode and landscape: a big dialog with two columns. Make the text smaller until all fits (70% at most).
-      dlg.classList.add('rules-big');
+      dlg.classList.add('clues-big');
       for (let z = 0.95; z > 0.69; z -= 0.05) {
         body.style.zoom = z.toFixed(2);
         if (dlg.scrollHeight <= dlg.clientHeight) break;
       }
     }
-    dlg.scrollTop = rulesTop;
+    dlg.scrollTop = cluesTop;
     dlg.addEventListener('scroll', keepTop);
-    await rulesClosed;
+    await cluesClosed;
     dlg.removeEventListener('scroll', keepTop);
-    dlg.classList.remove('rules-dialog', 'rules-big');
-    rulesClosed = null;
+    dlg.classList.remove('clues-dialog', 'clues-big');
+    cluesClosed = null;
   }
 
   let gameBox = null; // the .game element of the last draw
 
   // One board: a heading with its buttons next to it, then the board.
   function boardPart(key, title, kind) {
-    const head = el(`div.board-head${key === 'zoomPlacing' ? '.second' : ''}`, {}, el('h2.board-title', {}, title), drawZoom(key), maxButton(key));
+    const head = el(`div.board-head${key === 'zoomPlacing' ? '.second' : ''}`, {}, el('h2.board-title', {}, title), drawZoomButtons(key), maxButton(key));
     const board = drawBoard(kind);
     if (maxed !== key) return [head, board];
     head.classList.add('max-on');
     return [head, el('div.max-scroll.max-on', {}, board)];
   }
 
-  // Landscape: campaign and case name are in the top bar, so the board and the rules get their room.
+  // Landscape: campaign and case name are in the top bar, so the board and the clues get their room.
   const isLandscape = () => window.matchMedia('(orientation: landscape)').matches;
   let inBar = false; // as in the last draw
 
@@ -2215,14 +2253,19 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
         ? el('p.story.closed', {}, `Case closed. ${level.people[killer].name} did it.`)
         : el('p.story', {}, `${level.people[victim].name} was found dead. Place everyone, then name the person who was alone with the victim.`),
       !state.solved
-        ? el('p.case-hint', {}, `See the rules of this level to deduce the place of each person and find the murderer of ${level.people[victim].name.split(' ')[0]}.`)
+        ? el('p.case-hint', {}, `Use the clues to work out where each person was and who murdered ${level.people[victim].name.split(' ')[0]}.`)
         : null);
   }
 
-  // In the top bar (icons) and above the tools (with text).
-  function undoButtons(text = false) {
+  // First in the row above the tool switch.
+  function undoButtons() {
     return [['Undo', 'undo', undo, state.history], ['Redo', 'redo', redo, state.future]].map(([name, sign, onclick, steps]) =>
-      el(`button.btn${text ? '' : '.icon'}`, { type: 'button', onclick, title: name, 'aria-label': name, disabled: !steps.length || state.solved }, icon(sign), text ? name : null));
+      el('button.btn', { type: 'button', onclick, title: name, 'aria-label': name, disabled: !steps.length || state.solved }, icon(sign), name));
+  }
+
+  // Next to Undo and Redo.
+  function hintsButton() {
+    return el('button.btn.get-hints', { type: 'button', onclick: openHints, title: 'Step-by-step solution' }, '💡 Get hints');
   }
 
   function submitButton() {
@@ -2243,9 +2286,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
         inBar ? el('div.bar-case', { style: { '--h': theme.hue } }, caseTitle()) : null,
 
         el('button.btn.icon', { type: 'button', onclick: openShare, title: 'Share this case', 'aria-label': 'Share this case' }, icon('share')),
-        el('button.btn', { type: 'button', onclick: openHints, title: 'Step-by-step solution', 'aria-label': 'Get hints' }, '💡', el('span.wide-only', {}, ' Get hints')),
         el('button.btn', { type: 'button', onclick: showHelp, title: 'How to play', 'aria-label': 'Help: how to play' }, el('strong', {}, '?'), el('span.wide-only', {}, 'Help')),
-        undoButtons(),
         el('button.btn', { type: 'button', onclick: reset, title: 'Reset or new board', 'aria-label': 'Reset' }, el('span.wide-only', {}, 'Reset …'), el('span.narrow-only', { 'aria-hidden': 'true' }, icon('reset'))),
         submitButton(),
         fullscreenButton()),
@@ -2256,31 +2297,21 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
           boardPart('zoom', 'Floor plan', assists.split ? 'view' : 'main'),
           assists.split ? boardPart('zoomPlacing', 'Placing board', 'main') : null),
         el('div.tools', {},
-          el('div.undo-row', {}, undoButtons(true)),
-          el('div.segmented', { role: 'group', 'aria-label': 'Tap mode' },
-            el(`button${state.mode === 'note' ? '.on' : ''}`, { type: 'button', title: 'Tap a cell to note who could be there', onclick: () => { state.mode = 'note'; draw(); } }, '✎ Default'),
-            el(`button${state.mode === 'place' ? '.on' : ''}`, { type: 'button', onclick: () => { state.mode = 'place'; draw(); } }, '👤 Place'),
-            el(`button${state.mode === 'mark' ? '.on' : ''}`, { type: 'button', onclick: () => { state.mode = 'mark'; state.selected = null; draw(); } }, '✕ Cross out')),
+          // One box, so both rows are equally wide.
+          el('div.tool-box', {},
+            el('div.action-row', {}, undoButtons(), hintsButton()),
+            el('div.segmented', { role: 'group', 'aria-label': 'Tap mode' },
+              el(`button${state.mode === 'note' ? '.on' : ''}`, { type: 'button', title: 'Tap a cell to note who could be there', onclick: () => { state.mode = 'note'; draw(); } }, '✎ Default'),
+              el(`button${state.mode === 'place' ? '.on' : ''}`, { type: 'button', onclick: () => { state.mode = 'place'; draw(); } }, '👤 Place'),
+              el(`button${state.mode === 'mark' ? '.on' : ''}`, { type: 'button', onclick: () => { state.mode = 'mark'; state.selected = null; draw(); } }, '✕ Cross out'))),
           maxed ? submitButton() : null),
         el('div.more', {},
           toolHelp(),
-          el('div.options', {},
-            el('div.options-head', {},
-              el('h3', {}, 'Options'),
-              el('button.btn.small', { type: 'button', onclick: resetOptions, title: 'Set all options back to their defaults' }, '↺ Reset')),
-            toggle('shade', 'Shade used rows & columns'),
-            toggle('checks', 'Mark broken rules in people list'),
-            toggle('hidePlaced', 'Auto-hide placed persons at other cells'),
-            toggle('pulseHidden', 'Also blink cells with hidden person dots'),
-            toggle('split', 'Show separate board for placing'),
-            toggle('showNots', 'Use "can\'t be here" notes')),
-          el('h3.legend-title', {}, 'Rooms'),
-          drawLegend(),
-          drawObjectLegend()),
+          infoTabs()),
         el('div.flash', { role: 'status' }),
-        el('section.side', {}, rulesParts()),
+        el('section.side', {}, cluesParts()),
         // Instead of the column above: portrait, narrow screens, max mode, or when it would have to scroll (see CSS).
-        el('button.btn.primary.rules-fab', { type: 'button', onclick: openRules }, '📜 Rules')),
+        el('button.btn.primary.clues-fab', { type: 'button', onclick: openClues }, '📜 Clues')),
     );
     gameBox = app.querySelector('.game');
     if (maxed) fitMaxed(); else fitBoards();

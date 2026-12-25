@@ -65,7 +65,7 @@ test.describe('mouse drags', () => {
     await page.setViewportSize({ width: 900, height: 500 });
     await open(page);
     // In this small window the people are in the rules dialog. The drag closes it.
-    await page.locator('.rules-fab').click();
+    await page.locator('.clues-fab').click();
     const victor = page.locator('#dialog li.person', { hasText: 'Victor' }).locator('.person-head .token');
     await victor.scrollIntoViewIfNeeded();
     const tok = await victor.boundingBox();
@@ -214,6 +214,8 @@ test.describe('odd cases', () => {
     await open(page, null, { ...LEVEL, tries: 11, size: 4, rooms: '0001000122223333', objects: '................', solution: [1, 6, 8, 15, 2, 12],
       people: LEVEL.people.slice(0, 4), victim: 2, clues: [[0, 'row', 0], [1, 'row', 1], [3, 'row', 3]], doors: [], windows: [], facts: undefined, roomNames: ['A', 'B', 'C', 'D'] });
     expect(small.size).toBe(6);
+    await page.getByRole('tab', { name: 'Objects' }).click();
+    await expect(page.locator('#tab-panel')).toHaveText('There are no objects on this board.');
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     await page.evaluate(() => document.getElementById('dialog').close('new'));
     await expect(page.locator('.flash')).toContainText('No new case found', { timeout: 60000 });
@@ -318,6 +320,8 @@ test('the game works when the browser blocks saving', async ({ page }) => {
   await open(page);
   await cell(page, 0).click({ button: 'right' });
   await expect(cell(page, 0).locator('.mark')).toHaveText('✕');
+  await page.getByRole('tab', { name: 'Rooms' }).click();
+  await expect(page.locator('.room-legend')).toBeVisible();
   await page.goto('/index.html#/c/manor');
   await expect(page.locator('.case-card').first()).toBeVisible();
 });

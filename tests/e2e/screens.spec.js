@@ -43,6 +43,10 @@ test.describe('home', () => {
     await page.getByRole('button', { name: 'How to play' }).click();
     await expect(page.locator('#dialog')).toBeVisible();
     await expect(page.locator('#dialog h2')).toContainText('How to play');
+    const width = async () => (await page.locator('#dialog').boundingBox()).width;
+    expect(await width()).toBeCloseTo(1280, 0); // 80% of 1600
+    await page.setViewportSize({ width: 390, height: 800 });
+    expect(await width()).toBeCloseTo(352, 0); // a phone: as wide as the browser allows
   });
 });
 
