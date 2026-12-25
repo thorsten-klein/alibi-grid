@@ -1,10 +1,10 @@
-// Portrait screens: a floating button opens the rules and people in a dialog.
+// Portrait screens: a floating button opens the clues in a dialog.
 
 import { test, expect } from './fixtures.js';
 import { caseLink } from './helpers.js';
 
 const LINK = caseLink('../fixtures/manor-medium-3.json', 'manor');
-const fab = page => page.locator('.rules-fab');
+const fab = page => page.locator('.clues-fab');
 const dialog = page => page.locator('#dialog');
 const card = (page, k = 0) => dialog(page).locator('li.person').nth(k);
 const mid = b => [b.x + b.width / 2, b.y + b.height / 2];
@@ -65,7 +65,7 @@ test.describe('portrait', () => {
     await fab(page).click();
     await card(page).locator('.person-zoom').click();
     await expect(dialog(page).locator('.person-board-wrap')).toBeVisible();
-    await expect(dialog(page)).not.toHaveClass(/rules-dialog/);
+    await expect(dialog(page)).not.toHaveClass(/clues-dialog/);
   });
 
   test('drag a person out of the dialog onto the board', async ({ page }) => {
@@ -137,9 +137,23 @@ test('phone on its side: the rules get smaller to fit; a tap on plain text keeps
   await page.setViewportSize({ width: 863, height: 360 });
   await page.goto(LINK);
   await fab(page).click();
-  const zoom = await dialog(page).locator('.rules-view').evaluate(e => Number(e.style.zoom));
+  const zoom = await dialog(page).locator('.clues-view').evaluate(e => Number(e.style.zoom));
   expect(zoom).toBeLessThan(0.95);
   expect(zoom).toBeGreaterThanOrEqual(0.7);
   await dialog(page).getByRole('heading', { name: 'People' }).click();
   await expect(dialog(page)).toBeVisible();
+});
+
+test('phone: the second row of the top bar is on the right', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(LINK);
+  const at = q => page.locator(q).first().evaluate(e => e.getBoundingClientRect().toJSON());
+  const full = await at('.topbar .fs'), submit = await at('.topbar .submit');
+  expect(submit.top).toBeGreaterThanOrEqual(full.bottom);
+  expect(submit.right).toBeCloseTo(full.right, 0);
+  // Its buttons have text, and all fit in one row.
+  const texts = page.locator('.topbar .btn-text');
+  await expect(texts).toHaveText(['Share', 'Help', 'Reset …']);
+  for (const text of await texts.all()) await expect(text).toBeVisible();
+  expect((await at('.topbar .btn:has(.btn-text)')).top).toBeCloseTo(submit.top, 0);
 });

@@ -1,4 +1,4 @@
-// E-book readers: no animations and no big soft shadows.
+// E-book readers: no animations, no big soft shadows, and pictures drawn only near the screen.
 
 import { test, expect } from './fixtures.js';
 
@@ -43,11 +43,25 @@ test.describe('e-book reader', () => {
     expect(await moving(page)).toBe(0);
     expect(await shadow(page, '.zoom-box button')).toBe('none');
     expect(await shadow(page, '#dialog')).toBe('none');
+    await page.getByRole('button', { name: 'Help' }).click();
+    expect(await page.locator('#dialog').evaluate(e => getComputedStyle(e, '::backdrop').backdropFilter)).toBe('none');
+    await page.keyboard.press('Escape');
     await page.goto('/index.html#/make');
     await expect(page.locator('.btn.generate')).toBeVisible();
     expect(await moving(page)).toBe(0);
     expect(await shadow(page, '.btn.generate')).toBe('none');
   });
+});
+
+test('a campaign draws its pictures only near the screen, with our own icons', async ({ page }) => {
+  await page.goto('/index.html#/c/manor');
+  const thumbs = page.locator('.case-thumb');
+  await expect(thumbs.first().locator('use').first()).toBeAttached();
+  await expect(thumbs.last().locator('*')).toHaveCount(0);
+  await thumbs.last().scrollIntoViewIfNeeded();
+  await expect(thumbs.last().locator('.thumb-frame')).toBeAttached();
+  await expect(page.locator('.campaign-icon .emoji-icon use')).toHaveAttribute('href', /^#art-/);
+  await expect(page.locator('#app')).not.toContainText(/\p{Emoji_Presentation}/u);
 });
 
 test.describe('Kindle Fire tablet', () => {

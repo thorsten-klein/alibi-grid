@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { compileLevels, LEVELS_PATH } from './compile-levels.mjs';
 
 // Order matters: a file comes after the files it imports.
-const FILES = ['levels', 'oldIds', 'themes', 'rules', 'levelCodec', 'hints', 'generator', 'storage', 'ui', 'game', 'main'];
+const FILES = ['levels', 'oldIds', 'themes', 'rules', 'levelCodec', 'hints', 'generator', 'storage', 'icons', 'qr', 'ui', 'game', 'main'];
 
 // No side effects: levels is the text of js/levels.js (made from levels/ when not given).
 export function buildBundle(levels = compileLevels()) {

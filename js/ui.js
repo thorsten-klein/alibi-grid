@@ -1,6 +1,9 @@
 // Small DOM helpers.
 
 import { DIFFICULTY, difficultyIndex } from './generator.js';
+import { ICON_ART, ICON_SHADES, iconKey, splitIcons } from './icons.js';
+
+export const SVG_NS = 'http://www.w3.org/2000/svg';
 
 // Props and children that el() leaves out.
 const isEmpty = v => v === undefined || v === null || v === false;
@@ -16,13 +19,53 @@ function setProp(node, k, v) {
   else node.setAttribute(k, v);
 }
 
+// Each picture is in the page once, as a <symbol> in a hidden svg. All places reuse it.
+let art = null;
+const artIds = new Map(); // icon key -> '#id' of its symbol
+// The link to the picture of an emoji. Adds the picture on its first use.
+export function iconRef(emoji) {
+  const key = iconKey(emoji);
+  if (!artIds.has(key)) {
+    if (!art) {
+      art = document.createElementNS(SVG_NS, 'svg');
+      art.setAttribute('class', 'icon-art');
+      art.setAttribute('aria-hidden', 'true');
+      art.innerHTML = `<defs>${ICON_SHADES}</defs>`;
+      document.body.append(art);
+    }
+    const symbol = document.createElementNS(SVG_NS, 'symbol');
+    symbol.id = `art-${artIds.size}`;
+    for (const [k, v] of Object.entries({
+      viewBox: '0 0 24 24', fill: 'none', stroke: '#33271f', 'stroke-width': 0.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+    })) symbol.setAttribute(k, v);
+    symbol.innerHTML = ICON_ART[key];
+    art.append(symbol);
+    artIds.set(key, `#${symbol.id}`);
+  }
+  return artIds.get(key);
+}
+
+// Our own picture for an emoji, as big as the text around it.
+function emojiIcon(key) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'emoji-icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(SVG_NS, 'use');
+  use.setAttribute('href', iconRef(key));
+  svg.append(use);
+  return svg;
+}
+
+// Children for el(): emojis in a text become pictures.
+const withIcons = c => (typeof c === 'string' ? splitIcons(c).map(x => x.text ?? emojiIcon(x.icon)) : [c]);
+
 // el('div.card', { onclick }, child, 'text', ...)
 export function el(spec, props = {}, ...children) {
   const [tag, ...classes] = spec.split('.');
   const node = document.createElement(tag);
   if (classes.length) node.className = classes.join(' ');
   for (const [k, v] of Object.entries(props)) if (!isEmpty(v)) setProp(node, k, v);
-  for (const c of children.flat()) if (!isEmpty(c)) node.append(c);
+  for (const c of children.flat()) if (!isEmpty(c)) node.append(...withIcons(c));
   return node;
 }
 
@@ -84,7 +127,7 @@ export function roomHue(theme, k) {
 }
 
 // Line icons (stroke style).
-const ICONS = {
+const LINE_ICONS = {
   share: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>' +
     '<line x1="8.6" y1="10.6" x2="15.4" y2="7.4"/><line x1="8.6" y1="13.4" x2="15.4" y2="16.6"/>',
   fullscreen: '<polyline points="4 9 4 4 9 4"/><polyline points="15 4 20 4 20 9"/><polyline points="20 15 20 20 15 20"/><polyline points="9 20 4 20 4 15"/>',
@@ -101,7 +144,7 @@ const ICONS = {
 };
 export function icon(name) {
   const span = el('span.icon', { 'aria-hidden': 'true' });
-  span.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[name]}</svg>`;
+  span.innerHTML = `<svg viewBox="0 0 24 24">${LINE_ICONS[name]}</svg>`;
   return span;
 }
 

@@ -55,7 +55,7 @@ test.describe('notes and placing', () => {
 
   test('Place tool: pick, move someone here, remove, cancel', async ({ page }) => {
     await open(page);
-    await page.getByRole('button', { name: '👤 Place' }).click();
+    await page.getByRole('button', { name: 'Place', exact: true }).click();
     await cell(page, 6).click();
     await dialog(page).locator('.note-pick', { hasText: 'Basil' }).click();
     await cell(page, 7).click();
@@ -83,7 +83,7 @@ test.describe('notes and placing', () => {
     await cell(page, 0).click();
     await dialog(page).locator('.note-pick', { hasText: 'Alma' }).click();
     await closeDialog(page);
-    await page.getByRole('button', { name: '👤 Place' }).click();
+    await page.getByRole('button', { name: 'Place', exact: true }).click();
     await cell(page, 0).click();
     await expect(dialog(page).locator('.note-pick', { hasText: 'Alma' })).toContainText('noted');
     await closeDialog(page);
@@ -293,7 +293,7 @@ test.describe('pointer gestures', () => {
     await expect(dialog(page).locator('.person-board button.hl')).toHaveCount(0);
     await closeDialog(page);
     await person(page, 'Victor').locator('.person-zoom').click();
-    await expect(dialog(page)).toContainText('💀 victim');
+    await expect(dialog(page)).toContainText('victim');
     await closeDialog(page);
   });
 });
@@ -346,7 +346,7 @@ test.describe('undo, reset and options', () => {
     await person(page, 'Alma').locator('.person-head').click();
     await page.getByText('Shade used rows & columns').click();
     await expect(page.locator('button.cell.shaded')).toHaveCount(0);
-    await page.getByText('Mark broken rules in people list').click();
+    await page.getByText('Mark broken clues in people list').click();
     await expect(person(page, 'Celia').locator('li.ok')).toHaveText('Was in row 4.');
     await page.getByText('Auto-hide placed persons at other cells').click();
     await expect(cell(page, 9).locator('.mini')).toHaveText('A');
@@ -388,12 +388,71 @@ test.describe('undo, reset and options', () => {
     await expect(page.getByRole('button', { name: 'Bigger board' }).first()).toBeDisabled();
   });
 
+  test('tabs: Options, Rooms and Objects, by click and arrow keys', async ({ page }) => {
+    await open(page);
+    const tab = name => page.getByRole('tab', { name });
+    const parts = { Options: '.options', Rooms: '.room-legend', Objects: '.object-legend' };
+    const expectOpen = async name => {
+      await expect(tab(name)).toHaveAttribute('aria-selected', 'true');
+      for (const [other, part] of Object.entries(parts)) await expect(page.locator(part)).toHaveCount(other === name ? 1 : 0);
+    };
+    await expectOpen('Options');
+    await tab('Rooms').click();
+    await expectOpen('Rooms');
+    // One row per room, and one per object.
+    const expectRows = async buttons => {
+      const tops = await page.locator(buttons).evaluateAll(all => all.map(e => e.offsetTop));
+      expect(tops.length).toBeGreaterThan(1);
+      expect(new Set(tops).size).toBe(tops.length);
+    };
+    await expectRows('.room-legend button.chip');
+    await page.keyboard.press('ArrowRight');
+    await expectOpen('Objects');
+    await expectRows('.object-legend button.key');
+    // Doors and windows look as on the board.
+    for (const bar of ['door', 'window-glass']) {
+      const color = q => page.locator(q).first().evaluate(e => getComputedStyle(e).stroke);
+      expect(await color(`.object-legend .${bar}`)).toBe(await color(`.features .${bar}`));
+    }
+    await page.keyboard.press('ArrowRight'); // around the end
+    await expectOpen('Options');
+    await page.keyboard.press('ArrowLeft');
+    await expectOpen('Objects');
+    await expect(tab('Objects')).toBeFocused();
+    await page.keyboard.press('a'); // other keys do nothing
+    await expectOpen('Objects');
+    // The tools stand in the middle of their column.
+    // The tabs stand in the middle of the page.
+    const middle = q => page.locator(q).evaluate(e => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; });
+    expect(await middle('.tool-box')).toBeCloseTo(await middle('.tools'), 0);
+    expect(await middle('.info')).toBeCloseTo(await middle('.more'), 0);
+  });
+
+  // Its own test: a page load can drop the coverage of the page before it.
+  test('the open tab is kept', async ({ page }) => {
+    await open(page);
+    await page.getByRole('tab', { name: 'Objects' }).click();
+    await page.reload();
+    await expect(page.getByRole('tab', { name: 'Objects' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.object-legend')).toBeVisible();
+  });
+
+  test('a clue about a door shows the door as on the board', async ({ page }) => {
+    await page.goto('/index.html#/c/manor/0');
+    const bar = page.locator('.clues .feature-icon .door').first();
+    await expect(bar).toBeAttached();
+    const color = locator => locator.evaluate(e => getComputedStyle(e).stroke);
+    expect(await color(bar)).toBe(await color(page.locator('.features .door').first()));
+  });
+
   test('legend: rooms and objects light up their cells', async ({ page }) => {
     await open(page);
-    await page.locator('.legend button.chip').first().click();
+    await page.getByRole('tab', { name: 'Rooms' }).click();
+    await page.locator('.room-legend button.chip').first().click();
     await expect(page.locator('button.cell.hl').first()).toBeVisible();
-    await page.locator('.legend button.chip').first().click();
+    await page.locator('.room-legend button.chip').first().click();
     await expect(page.locator('button.cell.hl')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Objects' }).click();
     for (const k of await page.locator('.object-legend button.key').all()) {
       await k.click();
       await expect(page.locator('button.cell.hl').first()).toBeVisible();
@@ -462,6 +521,8 @@ test.describe('submit', () => {
     await expect(dialog(page).getByRole('button', { name: 'Submit answer' })).toBeDisabled();
     await dialog(page).getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog(page)).not.toBeVisible();
+    await page.getByRole('button', { name: 'Submit' }).click(); // it opens again
+    await expect(dialog(page)).toBeVisible();
   });
 
   test('a solved campaign case goes on to the next case', async ({ page }) => {
@@ -477,6 +538,26 @@ test.describe('submit', () => {
 });
 
 test.describe('share and help', () => {
+  test('share shows a QR code of the link you pick', async ({ page }) => {
+    await open(page, { pos: [5, -1, -1, -1, -1, -1] });
+    await page.getByRole('button', { name: 'Share this case' }).click();
+    const code = dialog(page).locator('.qr-code');
+    const button = name => dialog(page).getByRole('button', { name, exact: true });
+    const picture = () => code.locator('path').getAttribute('d');
+    await expect(button('Empty board')).toHaveAttribute('aria-pressed', 'true');
+    const empty = await picture();
+    await button('Your board').click();
+    await expect(button('Your board')).toHaveAttribute('aria-pressed', 'true');
+    expect(await picture()).not.toBe(empty);
+  });
+
+  test('a link can be too long for a QR code', async ({ page }) => {
+    await page.goto(`/index.html?${'x'.repeat(3000)}#/c/manor/0`);
+    await page.getByRole('button', { name: 'Share this case' }).click();
+    await expect(dialog(page)).toContainText('This link is too long for a QR code.');
+    await expect(dialog(page).locator('.qr-code')).toHaveCount(0);
+  });
+
   test('share offers two links that copy', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await open(page, { pos: [5, -1, -1, -1, -1, -1] });

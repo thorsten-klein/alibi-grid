@@ -2,8 +2,8 @@
 
 import { CAMPAIGNS } from './levels.js';
 import { THEMES, themeById, themeRules, ruleText, blockingSet, tradeById, GLYPHS } from './themes.js';
-import { loadLevel, saveLevel, levelKey, isClosed, getSetting, setSetting } from './storage.js';
-import { el, decodeData, encodeData, showDialog, icon, logo, difficultyBadge, roomHue, windowLine, sofaPairs } from './ui.js';
+import { loadLevel, saveLevel, levelKey, isClosed, savedLevels, getSetting, setSetting } from './storage.js';
+import { el, decodeData, encodeData, showDialog, icon, logo, difficultyBadge, roomHue, windowLine, sofaPairs, iconRef, SVG_NS } from './ui.js';
 import { makeLevel, SIZES, FACT_KINDS, DIFFICULTY, difficultyIndex } from './generator.js';
 import { encodeLevel, decodeLevel } from './levelCodec.js';
 import { RULES } from './rules.js';
@@ -96,15 +96,31 @@ function rulesFromLink(text) {
 
 // A small picture of a case, drawn like the board: rooms, walls, striped blocked
 // cells, objects on white tiles, marks, doors and windows.
-let thumbIds = 0;
+// It starts empty and is drawn when it comes near the screen: a campaign has up to
+// 185 of them, too many at once for an e-reader.
 function caseThumb(theme, lv) {
-  const level = decodeLevel(theme, lv);
-  const n = level.size;
-  const blocking = blockingSet(theme);
   const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
+  svg.setAttribute('viewBox', `0 0 ${lv.size} ${lv.size}`);
   svg.setAttribute('class', 'case-thumb');
   svg.setAttribute('aria-hidden', 'true');
+  thumbWork.set(svg, () => drawThumb(svg, theme, lv));
+  thumbWatch.observe(svg);
+  return svg;
+}
+
+const thumbWork = new WeakMap(); // empty picture -> draws it
+const thumbWatch = new IntersectionObserver(entries => {
+  for (const { isIntersecting, target } of entries) {
+    if (!isIntersecting) continue;
+    thumbWatch.unobserve(target);
+    thumbWork.get(target)();
+  }
+}, { rootMargin: '600px' });
+
+let thumbIds = 0;
+function drawThumb(svg, theme, lv) {
+  const level = decodeLevel(theme, lv);
+  const blocking = blockingSet(theme);
   const add = svgAdder(svg);
   // Stripes for blocked cells, as on the board.
   const stripes = `thumb-stripes-${thumbIds++}`;
@@ -118,30 +134,32 @@ function caseThumb(theme, lv) {
   return svg;
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-// add(tag, attrs, text): a new SVG node in attrs.parent (else in svg).
+// add(tag, attrs): a new SVG node in attrs.parent (else in svg).
 function svgAdder(svg) {
-  return (tag, attrs, text) => {
+  return (tag, { parent = svg, ...attrs }) => {
     const node = document.createElementNS(SVG_NS, tag);
     for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    if (text) node.textContent = text;
-    (attrs.parent || svg).append(node);
+    parent.append(node);
     return node;
   };
 }
 
-// Floor of each cell (striped when blocked), then the walls between rooms.
+// Floor of each room (striped where blocked), then the walls between rooms.
+// One shape per room, not per cell: fewer elements.
 function thumbFloor(add, theme, level, blocking, stripes) {
   const n = level.size;
-  let walls = '';
+  const floors = new Map(); // room -> path
+  let walls = '', blocked = '';
   for (let i = 0; i < n * n; i++) {
     const r = Math.floor(i / n), c = i % n, k = level.rooms[i];
-    add('rect', { x: c, y: r, width: 1, height: 1, class: k === level.sea ? 'thumb-sea' : 'thumb-room', style: `--rh: ${roomHue(theme, k)}` });
-    if (level.objects[i] && blocking.has(level.objects[i])) add('rect', { x: c, y: r, width: 1, height: 1, fill: `url(#${stripes})` });
+    const cell = `M${c} ${r}h1v1h-1z`;
+    floors.set(k, (floors.get(k) || '') + cell);
+    if (level.objects[i] && blocking.has(level.objects[i])) blocked += cell;
     if (c < n - 1 && k !== level.rooms[i + 1]) walls += `M${c + 1} ${r}v1`;
     if (r < n - 1 && k !== level.rooms[i + n]) walls += `M${c} ${r + 1}h1`;
   }
+  for (const [k, d] of floors) add('path', { d, class: k === level.sea ? 'thumb-sea' : 'thumb-room', style: `--rh: ${roomHue(theme, k)}` });
+  add('path', { d: blocked, fill: `url(#${stripes})` });
   add('path', { d: walls, class: 'thumb-wall' });
   add('rect', { x: 0, y: 0, width: n, height: n, class: 'thumb-frame' });
 }
@@ -162,6 +180,11 @@ function thumbDoorsAndWindows(add, level) {
   }
 }
 
+// An icon with its middle at (x, y).
+function thumbIcon(add, emoji, x, y, size) {
+  add('use', { href: iconRef(emoji), x: x - size / 2, y: y - size / 2, width: size, height: size });
+}
+
 // Objects on raised white tiles.
 function thumbObjects(add, theme, level, pairOf) {
   const n = level.size;
@@ -172,7 +195,7 @@ function thumbObjects(add, theme, level, pairOf) {
     const w = pair === 'h' ? 1.74 : 0.74, h = pair === 'v' ? 1.74 : 0.74;
     add('rect', { x: c + 0.13, y: r + 0.18, width: w, height: h, rx: 0.16, class: 'thumb-tile-shadow' });
     add('rect', { x: c + 0.13, y: r + 0.13, width: w, height: h, rx: 0.16, class: 'thumb-tile' });
-    add('text', { x: c + 0.13 + w / 2, y: r + 0.15 + h / 2, class: 'thumb-obj' }, theme.objects[o].icon);
+    thumbIcon(add, theme.objects[o].icon, c + 0.13 + w / 2, r + 0.13 + h / 2, 0.58);
   }
 }
 
@@ -185,21 +208,20 @@ function thumbTags(add, level) {
     const work = tag.startsWith('t:') || tag.startsWith('k:');
     if (work) add('rect', { x: c + 0.16, y: r + 0.16, width: 0.68, height: 0.68, rx: 0.14, class: 'thumb-work' });
     else add('circle', { cx: c + 0.5, cy: r + 0.5, r: 0.34, class: 'thumb-seal' });
-    add('text', { x: c + 0.5, y: r + 0.53, class: 'thumb-obj small' }, (work ? tradeById(tag.slice(2)) : GLYPHS[tag]).icon);
+    thumbIcon(add, (work ? tradeById(tag.slice(2)) : GLYPHS[tag]).icon, c + 0.5, r + 0.5, 0.46);
   });
 }
 
 // A big green tick that covers a whole case card.
 function caseTick() {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
+  const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.setAttribute('class', 'case-tick');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', 'Solved');
   for (const cls of ['tick-halo', 'tick-line']) {
-    const line = document.createElementNS(NS, 'polyline');
+    const line = document.createElementNS(SVG_NS, 'polyline');
     line.setAttribute('points', '24,54 42,72 78,30');
     line.setAttribute('class', cls);
     svg.append(line);
@@ -401,7 +423,11 @@ function drawMaker() {
     status);
 }
 
+// How many of these cases are closed.
+const closedCount = (theme, items, saved) => items.filter(([lv]) => isClosed(saved[levelKey(theme.id, lv)])).length;
+
 function renderHome() {
+  const saved = savedLevels();
   document.title = 'Alibi Grid';
   app.replaceChildren(
     el('header.hero', {},
@@ -420,7 +446,7 @@ function renderHome() {
             themeRules(theme).length ? el('span.rule-tags', {}, themeRules(theme).map(r => el('span.badge', {}, RULE_LABEL[r]))) : null),
           // One progress bar per difficulty group.
           el('span.progress-groups', {}, groupsOf(levels).map(({ g, items }) => {
-            const done = items.filter(([lv]) => isClosed(loadLevel(levelKey(theme.id, lv)))).length;
+            const done = closedCount(theme, items, saved);
             return el(`span.progress.d${g}`, {},
               el('small.progress-name', {}, groupLabel(g)),
               el('span.progress-bar', {}, el('span', { style: { width: `${(100 * done) / items.length}%` } })),
@@ -507,6 +533,7 @@ function caseStatus(state) {
 }
 
 function renderCampaign(theme) {
+  const saved = savedLevels();
   const campaign = CAMPAIGNS.find(c => c.theme === theme.id);
   document.title = `${theme.title} · Alibi Grid`;
   app.replaceChildren(
@@ -531,11 +558,11 @@ function renderCampaign(theme) {
       el('summary.case-group-head', {},
         el('h2', {}, groupTitle(g)),
         el('span.case-group-info', {},
-          `${items.filter(([lv]) => isClosed(loadLevel(levelKey(theme.id, lv)))).length} / ${items.length} solved`)),
+          `${closedCount(theme, items, saved)} / ${items.length} solved`)),
       // Extra cases have every difficulty and size: buttons show only one.
       g === 'extra' ? extraFilter(items) : '',
       el('ol.cases', {}, items.filter(([lv]) => g !== 'extra' || shownExtra(lv, items)).map(([lv, i]) => {
-        const state = loadLevel(levelKey(theme.id, lv));
+        const state = saved[levelKey(theme.id, lv)];
         const status = caseStatus(state);
         // A box in the corner closes (or opens) a case by hand. It sits next to the
         // card's link, not in it, so a tick does not open the case.

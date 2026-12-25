@@ -1,5 +1,5 @@
 // Default size: the board is as big as fits, with the tools still on screen.
-// Max mode: only the title, the board, the tools, Submit and Rules fill the window.
+// Max mode: only the title, the board, the tools, Submit and Clues fill the window.
 
 import { test, expect } from './fixtures.js';
 import { caseLink } from './helpers.js';
@@ -24,7 +24,7 @@ for (const [name, w, h] of [['desktop', 1280, 720], ['big desktop', 1920, 1080],
     const { side, head, frame, button, tools, row, title, fab } = await page.evaluate(() => {
       const box = q => document.querySelector(q).getBoundingClientRect().toJSON();
       return { side: box('.board-side'), head: box('.board-head'), frame: box('.board-frame'), button: box('.zoom-max'),
-        tools: box('.segmented'), row: box('.tools'), title: box('.case-campaign + h1'), fab: document.querySelector('.rules-fab').offsetHeight };
+        tools: box('.segmented'), row: box('.tools'), title: box('.case-campaign + h1'), fab: document.querySelector('.clues-fab').offsetHeight };
     });
     // The board uses all the space: its full width, or down to the bottom edge
     // (landscape) or to the tools (portrait).
@@ -44,8 +44,8 @@ for (const [name, w, h] of [['desktop', 1280, 720], ['big desktop', 1920, 1080],
     // The button is at the top right corner of the board.
     expect(Math.abs(button.right - frame.right)).toBeLessThan(2);
     expect(frame.top - button.bottom).toBeLessThan(12);
-    // The Rules button does not cover the tools.
-    if (fab) expect(tools.bottom).toBeLessThanOrEqual((await page.locator('.rules-fab').boundingBox()).y);
+    // The Clues button does not cover the tools.
+    if (fab) expect(tools.bottom).toBeLessThanOrEqual((await page.locator('.clues-fab').boundingBox()).y);
   });
 }
 
@@ -73,7 +73,7 @@ async function expectMaxMode(page) {
   const { width: w, height: h } = page.viewportSize();
   const frame = await box(page, '.max-scroll .board-frame'), button = await box(page, '.max-on .zoom-max');
   const hint = await box(page, '.case-hint'), zoom = await box(page, '.max-on .zoom-box'), title = await box(page, '.case-head h1');
-  const tools = await box(page, '.segmented'), undo = await box(page, '.undo-row'), submit = await box(page, '.tools .submit'), fab = await box(page, '.rules-fab');
+  const tools = await box(page, '.segmented'), undo = await box(page, '.action-row'), submit = await box(page, '.tools .submit'), fab = await box(page, '.clues-fab');
   const parts = [title, hint, frame, zoom, button, undo, tools, submit, fab];
   parts.forEach((a, k) => {
     expect(Math.min(a.x, a.y)).toBeGreaterThanOrEqual(0);
@@ -103,7 +103,21 @@ for (const [name, w, h] of [['desktop', 1280, 720], ['phone', 390, 800], ['small
     const before = await width(page);
     await max(page).click();
     await expectMaxMode(page);
-    for (const q of ['.side', '.tool-help', '.options', '.legend']) await expect(page.locator(q).first()).toBeHidden();
+    // Undo, Redo and Get hints share one row.
+    const [undo, redo, hints] = await page.locator('.action-row .btn').evaluateAll(all => all.map(e => e.getBoundingClientRect().toJSON()));
+    expect(undo.right).toBeLessThan(redo.left);
+    expect(redo.right).toBeLessThan(hints.left);
+    expect(hints.top).toBeCloseTo(undo.top, 0);
+    // Its edges line up with the tool switch below.
+    const tools = await box(page, '.segmented');
+    expect(undo.left).toBeCloseTo(tools.x, 0);
+    expect(hints.right).toBeCloseTo(tools.x + tools.width, 0);
+    expect(hints.right).toBeLessThanOrEqual(w);
+    await page.locator('.tools .get-hints').click();
+    await expect(page.locator('#dialog')).toContainText('Hints');
+    await page.keyboard.press('Escape'); // closes only the dialog
+    await expect(normal(page)).toBeVisible();
+    for (const q of ['.side', '.tool-help', '.options', '.room-legend']) await expect(page.locator(q).first()).toBeHidden();
     await normal(page).click();
     expect(await width(page)).toBeCloseTo(before, 0);
   });
@@ -112,11 +126,11 @@ for (const [name, w, h] of [['desktop', 1280, 720], ['phone', 390, 800], ['small
 test('max mode: rules, notes, Escape, and a new window size', async ({ page }) => {
   await page.goto(LINK);
   await max(page).click();
-  await page.locator('.rules-fab').click();
+  await page.locator('.clues-fab').click();
   await page.keyboard.press('Escape'); // closes only the dialog
   await expect(page.locator('#dialog')).toBeHidden();
   await expect(normal(page)).toBeVisible();
-  await page.locator('.rules-fab').click();
+  await page.locator('.clues-fab').click();
   await page.locator('#dialog .person-head').first().click();
   await page.waitForTimeout(450);
   const cell = page.locator('button.cell[data-i="5"]');
@@ -170,7 +184,7 @@ for (const [name, w, h] of [['desktop', 1280, 720], ['phone', 390, 800], ['e-rea
     await page.setViewportSize({ width: w, height: h });
     await page.goto(LINK);
     await max(page).click();
-    await page.locator('.rules-fab').click();
+    await page.locator('.clues-fab').click();
     const dlg = page.locator('#dialog');
     const b = await dlg.boundingBox();
     expect(b.width).toBeCloseTo(w * 0.9, 0);
@@ -180,13 +194,14 @@ for (const [name, w, h] of [['desktop', 1280, 720], ['phone', 390, 800], ['e-rea
     expect(await dlg.evaluate(e => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth)).toBe(true);
     // Other dialogs keep their size.
     await dlg.locator('.dialog-x').click();
-    await expect(dlg).not.toHaveClass(/rules-big/);
+    await expect(dlg).not.toHaveClass(/clues-big/);
   });
 }
 
-test('Undo and Redo are above the tools, in max mode too', async ({ page }) => {
+test('Undo, Redo and Get hints are above the tools (not in the top bar), in max mode too', async ({ page }) => {
   await page.goto(LINK);
   const cell = page.locator('button.cell[data-i="5"]');
+  await expect(page.locator('.topbar').getByRole('button', { name: /Undo|Redo|Get hints/ })).toHaveCount(0);
   const undo = page.locator('.tools').getByRole('button', { name: 'Undo' }), redo = page.locator('.tools').getByRole('button', { name: 'Redo' });
   for (const big of [false, true]) {
     if (big) await max(page).click();
@@ -206,7 +221,7 @@ test('the hint always shows, in max mode the story when there is space', async (
   await page.goto(LINK);
   await expect(page.locator('.case-hint')).toBeVisible();
   await max(page).click();
-  await expect(page.locator('.case-hint')).toHaveText('See the rules of this level to deduce the place of each person and find the murderer of Victor.');
+  await expect(page.locator('.case-hint')).toHaveText('Use the clues to work out where each person was and who murdered Victor.');
   await expect(page.locator('.story')).toBeVisible();
   await page.setViewportSize({ width: 360, height: 560 }); // here the story would make the board smaller
   await expect(page.locator('.story')).toBeHidden();
@@ -251,6 +266,17 @@ test('turning the device moves the title between the top bar and the page', asyn
   await expect(page.locator('.topbar').locator(title)).toHaveCount(0);
 });
 
+test('landscape: the longest title fits next to the buttons, and their texts show from 900 px', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 390 });
+  await page.goto('/index.html#/c/manor/168');
+  const title = page.locator('.bar-case h1');
+  for (const [width, texts] of [[800, 0], [899, 0], [900, 3], [1000, 3], [1120, 3], [1121, 3]]) {
+    await page.setViewportSize({ width, height: 390 });
+    await expect(page.locator('.topbar .btn-text:visible')).toHaveCount(texts);
+    expect(await title.evaluate(e => e.scrollWidth <= e.clientWidth), `${width} px`).toBe(true);
+  }
+});
+
 for (const size of [{ width: 863, height: 360 }, { width: 915, height: 412 }]) {
   test.describe(`Pixel 7 on its side, ${size.width} × ${size.height}`, () => {
     test.use({ viewport: size, isMobile: true, hasTouch: true, deviceScaleFactor: 2.625 });
@@ -287,6 +313,6 @@ test('phone on its side: the board is on top, the rules are behind the button', 
   await page.setViewportSize({ width: 800, height: 390 });
   await page.goto(LINK);
   await expect(page.locator('.side')).toBeHidden();
-  await expect(page.locator('.rules-fab')).toBeInViewport();
+  await expect(page.locator('.clues-fab')).toBeInViewport();
   await expect(page.locator('.board-frame')).toBeInViewport();
 });

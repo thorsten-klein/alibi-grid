@@ -132,7 +132,6 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   background: var(--bg);
   box-shadow: 0 1px 0 var(--line);
 }
-.spacer { flex: 1; }
 
 /* ---------- home ---------- */
 
@@ -213,6 +212,11 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .progress.dextra .progress-bar span { background: var(--muted); }
 
 .foot { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 32px; }
+
+/* ---------- our own icons (js/icons.js) ---------- */
+
+.icon-art { position: absolute; width: 0; height: 0; overflow: hidden; }
+.emoji-icon { width: 1.2em; height: 1.2em; vertical-align: -0.25em; flex: none; pointer-events: none; }
 
 /* ---------- campaign ---------- */
 
@@ -507,7 +511,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   border-radius: 18%;
   background: var(--furn);
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.16), 0 4px 8px rgba(0, 0, 0, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-  font-size: 1.28em; /* the emoji fills its tile */
+  font-size: 1.28em; /* the icon fills its tile */
 }
 .obj.seal, .obj.work {
   display: grid;
@@ -612,9 +616,8 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 
 /* ---------- object legend ---------- */
 
-.object-legend { margin-top: 14px; max-width: calc(var(--board) + 1.6rem); }
-.object-legend h3 { margin: 0 0 6px; font-size: 0.95rem; }
-.keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+/* One row per object, all as wide as the longest text. */
+.keys { display: grid; gap: 6px; width: fit-content; min-width: min(100%, 240px); margin-inline: auto; }
 .key {
   display: flex;
   align-items: center;
@@ -635,11 +638,11 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   display: grid;
   place-items: center;
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
   background: var(--accent-soft);
-  font-size: 19px;
+  font-size: 34px; /* the picture is 1.2 times as big */
 }
 .key-icon.furn, .key-icon.spot { background: var(--furn), var(--accent-soft); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.14), 0 3px 6px rgba(0, 0, 0, 0.14); }
 .key-icon.seal { border-radius: 50%; box-shadow: inset 0 0 0 2px var(--grain2); }
@@ -692,6 +695,12 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 
 .icon { display: inline-grid; place-items: center; width: 20px; height: 20px; }
 .icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* QR code in the share dialog. A long link makes small squares, so it is as big as fits. */
+.qr-box { display: grid; justify-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.qr-box p { margin: 0; }
+.qr-box .segmented { width: min(100%, 280px); }
+.qr-place { width: min(100%, 380px); }
+.qr-code { display: block; width: 100%; background: #fff; fill: #000; shape-rendering: crispEdges; }
 .share-field { display: grid; gap: 4px; margin-bottom: 12px; font-size: 0.85rem; color: var(--muted); }
 .field-with-copy { display: flex; gap: 6px; align-items: stretch; }
 .field-with-copy textarea {
@@ -739,7 +748,6 @@ dialog.xwide { width: min(1040px, calc(100vw - 24px)); }
 .ref-plain { font-weight: 600; }
 .hint-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hint-count { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-.hint-range { width: 100%; accent-color: var(--accent); }
 .hint-board {
   --board: min(520px, calc(100vw - 72px), calc(100vh - 340px));
   --cell: calc((var(--board) - 6px) / var(--n));
@@ -794,15 +802,19 @@ dialog.xwide { width: min(1040px, calc(100vw - 24px)); }
 
 /* ---------- tools under the board ---------- */
 
-.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 14px 0 10px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin: 14px 0 10px; }
 
-.undo-row { flex: 1 0 100%; display: flex; gap: 8px; }
-.undo-row .btn { min-height: 36px; }
+/* Undo, Redo and Get hints above the tool switch: same width, so their edges line up. */
+.tool-box { display: grid; gap: 8px; width: min(100%, 310px); }
+.action-row { display: flex; gap: 6px; }
+.action-row .btn { flex: 1 1 auto; justify-content: center; min-height: 40px; padding-inline: 8px; font-size: 0.92rem; white-space: nowrap; }
 @media (orientation: portrait) { .tools { row-gap: 6px; } }
-.segmented { align-self: flex-start; display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.segmented { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
 .segmented button {
+  flex: 1 1 auto;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 8px;
+  white-space: nowrap;
   border: 0;
   background: none;
   color: var(--ink);
@@ -815,7 +827,10 @@ dialog.xwide { width: min(1040px, calc(100vw - 24px)); }
 .switch { display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
 .switch input { width: 18px; height: 18px; accent-color: var(--accent); }
 
-.legend { display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(var(--board) + 1.6rem); }
+/* One row per room, all as wide as the longest name. Same shape as the object rows. */
+.room-legend .chip { gap: 10px; padding: 4px 12px 4px 4px; border-radius: 10px; font-size: 0.95rem; }
+.room-legend .swatch { --cell: 52px; width: 52px; height: 52px; border-radius: 10px; }
+.room-legend { display: grid; gap: 6px; width: fit-content; min-width: min(100%, 240px); margin-inline: auto; }
 .chip {
   display: inline-flex;
   align-items: center;
@@ -841,7 +856,7 @@ dialog.xwide { width: min(1040px, calc(100vw - 24px)); }
 }
 .flash.show { opacity: 1; }
 
-/* ---------- people panel ---------- */
+/* ---------- people and their clues ---------- */
 
 .side h2 { margin-bottom: 2px; }
 .hint { margin: 0 0 10px; color: var(--muted); font-size: 0.9rem; }
@@ -948,11 +963,13 @@ dialog {
   color: var(--ink);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
 }
-dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
+dialog::backdrop { background: rgba(20, 16, 12, 0.5); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 .dialog-body { position: relative; padding: 22px; }
 .dialog-body h2 { margin-bottom: 10px; }
 .dialog-body p { margin: 0 0 12px; }
 .dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+/* Help: 80% of the window. On a phone it stays as wide as other dialogs. */
+dialog:has(.help) { width: max(80vw, min(480px, calc(100vw - 32px))); }
 .help ol { padding-left: 1.3em; margin: 0 0 12px; }
 .help li { margin-bottom: 4px; }
 
@@ -965,12 +982,14 @@ dialog::backdrop { background: rgba(20, 16, 12, 0.5); }
 html.eink *, html.eink *::before, html.eink *::after { animation: none !important; transition: none !important; }
 /* No soft shadows: they look like grey stains there. */
 html.eink .hero-logo { filter: none; }
-html.eink :is(.campaign-card, dialog, .zoom-box button, .zoom-max, .btn.generate, .rules-fab, .maker-status, .drag-ghost) { box-shadow: none; }
+/* No blur behind dialogs: it is slow there. */
+html.eink dialog::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.eink :is(.campaign-card, dialog, .zoom-box button, .zoom-max, .btn.generate, .clues-fab, .maker-status, .drag-ghost) { box-shadow: none; }
 html.eink .campaign-card:hover { transform: none; }
 
 /* ---------- zoom ---------- */
 
-/* Zoom buttons right below the bottom left corner of each board. */
+/* Zoom buttons of each board, next to its heading. */
 .zoom-box {
   display: flex;
   gap: 0.3rem;
@@ -994,15 +1013,11 @@ html.eink .campaign-card:hover { transform: none; }
 .zoom-box button:disabled { opacity: 0.35; cursor: default; }
 .zicon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
-@media (min-width: 601px) { .narrow-only { display: none; } }
-/* Phones: two rows. Back, name and fullscreen on top, tools below. */
+/* Phones: two rows. Back, name and fullscreen on top, the other buttons below on the right. */
 @media (max-width: 600px) {
-  .wide-only { display: none; }
-  .topbar { flex-wrap: wrap; gap: 6px 4px; }
-  .topbar .btn { flex: none; min-height: 36px; padding-inline: 8px; }
+  .topbar { flex-wrap: wrap; justify-content: flex-end; gap: 6px 4px; }
+  .topbar .btn { flex: none; gap: 4px; min-height: 36px; padding-inline: 8px; font-size: 0.88rem; }
   .topbar .btn.icon, .topbar .btn.back { width: 36px; padding: 0; justify-content: center; }
-  .narrow-only { display: inline-grid; }
-  .topbar .btn:has(.narrow-only) { width: 36px; padding: 0; justify-content: center; }
   .topbar .topbar-title { flex: 1 0 calc(100% - 92px); order: 1; }
   .topbar .back { order: 0; }
   .topbar .fs { order: 2; }
@@ -1016,19 +1031,25 @@ html.eink .campaign-card:hover { transform: none; }
 .bar-case .case-campaign { font-size: 0.72rem; line-height: 1.2; }
 .bar-case h1 { font-size: 1.25rem; line-height: 1.3; }
 .bar-case small { font-family: var(--sans); font-size: 0.85rem; font-weight: 400; color: var(--muted); }
-@media (orientation: landscape) and (max-width: 1000px) {
-  .topbar.with-case .wide-only { display: none; }
-  .topbar.with-case .narrow-only { display: inline-grid; }
+@media (orientation: landscape) and (max-width: 1120px) {
   .topbar.with-case { gap: 4px; }
   .topbar.with-case .topbar-title { font-size: 1.05rem; }
   .topbar.with-case .bar-logo { width: 30px; height: 30px; margin-right: 5px; }
   .bar-case { padding-left: 8px; margin-left: 4px; }
   .topbar.with-case .btn { min-height: 36px; padding-inline: 10px; }
   .topbar.with-case .btn.icon { width: 36px; padding: 0; }
+  .topbar.with-case .btn:has(.btn-text) { gap: 4px; padding-inline: 8px; font-size: 0.85rem; }
+  .topbar.with-case .btn.submit { min-width: 0; padding-inline: 12px; font-size: 0.88rem; }
   .bar-case h1 { font-size: 0.95rem; }
   .bar-case small { font-size: 0.72rem; }
   .bar-case .difficulty { padding: 0 6px; font-size: 0.65rem; }
   .bar-case .case-campaign { font-size: 0.65rem; }
+}
+
+/* Small phones on their side: one row for all, so the buttons show only their icon. */
+@media (orientation: landscape) and (max-width: 899px) {
+  .topbar.with-case .btn-text { display: none; }
+  .topbar.with-case .btn:has(.btn-text) { width: 36px; padding: 0; justify-content: center; }
 }
 
 /* Low screens (a phone on its side): a low top bar and board heading, so the board gets the room. */
@@ -1085,7 +1106,6 @@ html.eink .campaign-card:hover { transform: none; }
 .rule-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rule-card-title { font-weight: 700; }
 .rule-card-text { color: var(--muted); font-size: 0.86rem; line-height: 1.35; }
-.maker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
 .maker-size { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.92rem; }
 .maker-size select, .maker-size input {
   padding: 8px 10px;
@@ -1182,7 +1202,6 @@ html.eink .campaign-card:hover { transform: none; }
 /* ---------- person board (double-click a person) ---------- */
 
 .person-board-wrap { display: grid; gap: 10px; }
-.person-tools { justify-self: center; }
 .person-board .cell { cursor: pointer; }
 .person-board .cell:disabled { cursor: not-allowed; }
 .person-board .cell:hover:not(:disabled) { box-shadow: inset 0 0 0 0.5px var(--thin), inset 0 0 0 999px rgba(0, 0, 0, 0.06); }
@@ -1209,10 +1228,10 @@ html.eink .campaign-card:hover { transform: none; }
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M2 2L18 18M18 2L2 18' stroke='black' stroke-width='4' stroke-linecap='butt'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
-.person-rules { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 8px 10px 2px; }
-.person-rules-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.person-rules-head .token { font-size: 1rem; }
-.person-rules .clues { padding: 6px 4px 6px 30px; }
+.person-clues { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 8px 10px 2px; }
+.person-clues-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.person-clues-head .token { font-size: 1rem; }
+.person-clues .clues { padding: 6px 4px 6px 30px; }
 
 .note-cell.filled { border-style: solid; border-color: color-mix(in srgb, var(--good) 45%, var(--line)); background: color-mix(in srgb, var(--good) 14%, var(--surface)); }
 .note-cell .token {
@@ -1228,7 +1247,7 @@ html.eink .campaign-card:hover { transform: none; }
 
 /* Back button: same look as the other topbar buttons. */
 .btn.back { justify-content: center; padding: 0; text-decoration: none; color: var(--ink); }
-/* App name: takes the free space, so it also works as the spacer. */
+/* App name: takes the free space, so the buttons stand on the right. */
 .topbar-title {
   flex: 1;
   min-width: 0;
@@ -1299,9 +1318,9 @@ html.eink .campaign-card:hover { transform: none; }
 .dialog-buttons.stack .btn { justify-content: center; }
 @media (max-width: 360px) {
   .topbar { gap: 6px 3px; }
-  .topbar .btn.icon, .topbar .btn.back, .topbar .btn:has(.narrow-only) { width: 32px; }
-  .topbar .btn { min-height: 32px; }
-  .topbar .btn.submit { padding-inline: 9px; font-size: 0.88rem; }
+  .topbar .btn.icon, .topbar .btn.back { width: 32px; }
+  .topbar .btn { min-height: 32px; padding-inline: 6px; font-size: 0.82rem; }
+  .topbar .btn.submit { padding-inline: 9px; }
 }
 
 .dialog-body > h2 { padding-right: 36px; }
@@ -1324,9 +1343,10 @@ html.eink .campaign-card:hover { transform: none; }
 }
 .dialog-x:hover { color: var(--ink); border-color: var(--muted); }
 
-.clues li.victim-rule { font-weight: 600; }
+.clues li.victim-clue { font-weight: 600; }
 /* The skull takes the place of the bullet, so the text lines up with the other clues. */
-.clues li.victim-rule::before { content: "💀"; left: 0; top: 2px; font-size: 0.85em; }
+.clues li.victim-clue::before { content: none; }
+.victim-skull { position: absolute; left: 0; top: 2px; font-size: 0.85em; line-height: 1; }
 
 
 /* "Could be here" dots are greyed out, so they never look like placed people. */
@@ -1344,10 +1364,9 @@ html.eink .campaign-card:hover { transform: none; }
 .maker.flash-in { animation: maker-in 1.6s ease-out; }
 @keyframes maker-in { 0%, 30% { box-shadow: 0 0 0 4px hsl(38 85% 48%); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
-.legend-title { margin: 14px 0 6px; font-size: 0.95rem; }
 
-/* A floating button opens the rules and people in a dialog. */
-.rules-fab {
+/* A floating button opens the clues in a dialog. */
+.clues-fab {
   display: none;
   position: fixed;
   right: calc(16px + env(safe-area-inset-right, 0px));
@@ -1359,14 +1378,14 @@ html.eink .campaign-card:hover { transform: none; }
   font-size: 1.1rem;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
 }
-/* Portrait and narrow screens: only the board, no people column. */
+/* Portrait and narrow screens: only the board, no clues column. */
 @media (orientation: portrait), (max-width: 899px) {
   .game { padding-bottom: 80px; } /* so the button never hides the last lines */
   .game > .side { display: none; }
-  .rules-fab { display: inline-flex; }
+  .clues-fab { display: inline-flex; }
 }
-/* The rules column would have to scroll: only the button is there (game.js sets the class). */
-.game.tight .rules-fab { display: inline-flex; }
+/* The clues column would have to scroll: only the button is there (game.js sets the class). */
+.game.tight .clues-fab { display: inline-flex; }
 .game.tight > .side { display: none; }
 /* Messages always show on screen, left of the button. */
 .game .flash.show {
@@ -1382,7 +1401,7 @@ html.eink .campaign-card:hover { transform: none; }
   pointer-events: none;
 }
 
-/* Max mode: only the title, one board, the tools, Submit and Rules fill the window (game.js sets the board size). */
+/* Max mode: only the title, one board, the tools, Submit and Clues fill the window (game.js sets the board size). */
 .game.maxed {
   display: flex;
   flex-direction: column;
@@ -1408,18 +1427,14 @@ html.eink .campaign-card:hover { transform: none; }
 .max-scroll { flex: 1; min-height: 0; overflow: auto; }
 .game.maxed .tools {
   flex: none;
-  justify-content: center;
-  align-items: center;
   margin: 8px 150px calc(16px + env(safe-area-inset-bottom, 0px));
 }
-.game.maxed .segmented { align-self: center; }
-.game.maxed .undo-row { justify-content: center; }
 .game.maxed .tools .submit { min-height: 56px; padding-inline: 28px; }
-.game.maxed .rules-fab { display: inline-flex; }
-/* Phones: the tool switch above, Submit next to Rules. */
+.game.maxed .clues-fab { display: inline-flex; }
+/* Phones: the tool switch above, Submit next to Clues. */
 @media (max-width: 760px) {
   .game.maxed .tools { margin-inline: 0; }
-  .game.maxed .segmented { margin-inline: calc(50% - 160px); }
+  .game.maxed .tool-box { margin-inline: calc(50% - 155px); }
   .game.maxed .tools .submit { margin-right: auto; }
 }
 /* Messages show on top, left of the buttons. */
@@ -1436,9 +1451,9 @@ html.eink .campaign-card:hover { transform: none; }
   .game.maxed .board-side { grid-area: 1 / 1 / -1 / 2; margin-bottom: 8px; }
   .game.maxed .case-head { grid-area: 1 / 2; }
   .game.maxed .flash { grid-area: 2 / 2; position: static; align-self: end; justify-self: start; }
-  /* The tool switch above, Submit next to Rules. */
+  /* The tool switch above, Submit next to Clues. */
   .game.maxed .tools { grid-area: 3 / 2; margin: 8px 0 calc(16px + env(safe-area-inset-bottom, 0px)); }
-  .game.maxed .segmented { margin-inline: 0; }
+  .game.maxed .tool-box { margin-inline: 0; }
   .game.maxed .tools .submit { margin-right: auto; }
 }
 @media (max-height: 500px) {
@@ -1447,20 +1462,20 @@ html.eink .campaign-card:hover { transform: none; }
 }
 
 /* A long dialog: its close button stays in view. */
-.rules-dialog .dialog-x { position: sticky; float: right; top: 12px; z-index: 5; }
-/* Rules in max mode and landscape: 90% of the window, people in two columns, little space around things. */
-dialog.rules-big { width: 90vw; height: 90vh; max-width: none; max-height: none; }
-.rules-big .dialog-body { padding: 12px 14px; }
-.rules-big .dialog-body h2 { margin-bottom: 6px; }
-.rules-big .hint, .rules-big .dialog-buttons { display: none; } /* × closes it */
-.rules-big .rules-box { padding: 6px 12px; margin-bottom: 8px; }
-.rules-big .people { display: block; columns: 2; column-gap: 8px; }
-.rules-big .person { break-inside: avoid; margin-bottom: 5px; }
-.rules-big .person-head { padding-block: 5px 3px; }
-.rules-big .person-zoom { top: 4px; right: 4px; }
-.rules-big .tag { display: none; } /* the victim has a skull line below */
-.rules-big .dialog-x { top: 6px; width: 28px; height: 28px; }
-.rules-big .clues { padding: 0 8px 4px 10px; font-size: 0.88rem; }
+.clues-dialog .dialog-x { position: sticky; float: right; top: 12px; z-index: 5; }
+/* Clues in max mode and landscape: 90% of the window, people in two columns, little space around things. */
+dialog.clues-big { width: 90vw; height: 90vh; max-width: none; max-height: none; }
+.clues-big .dialog-body { padding: 12px 14px; }
+.clues-big .dialog-body h2 { margin-bottom: 6px; }
+.clues-big .hint, .clues-big .dialog-buttons { display: none; } /* × closes it */
+.clues-big .rules-box { padding: 6px 12px; margin-bottom: 8px; }
+.clues-big .people { display: block; columns: 2; column-gap: 8px; }
+.clues-big .person { break-inside: avoid; margin-bottom: 5px; }
+.clues-big .person-head { padding-block: 5px 3px; }
+.clues-big .person-zoom { top: 4px; right: 4px; }
+.clues-big .tag { display: none; } /* the victim has a skull line below */
+.clues-big .dialog-x { top: 6px; width: 28px; height: 28px; }
+.clues-big .clues { padding: 0 8px 4px 10px; font-size: 0.88rem; }
 
 .board-title { margin: 0 0 4px; }
 
@@ -1625,10 +1640,35 @@ dialog.rules-big { width: 90vw; height: 90vh; max-width: none; max-height: none;
 .door { stroke: hsl(28 60% 38%); stroke-width: 7px; }
 .window { stroke: #fff; stroke-width: 10px; }
 .window-glass { stroke: hsl(198 85% 55%); stroke-width: 5px; }
+/* The same bars in the Objects tab and the clues, in a piece of wall. */
+.wall-piece { stroke: var(--wall); stroke-width: 5px; }
+.feature-icon { display: block; width: 52px; height: 16px; }
+.ref .obj-inline:has(.emoji-icon) { vertical-align: -0.25em; } /* in line with the text */
+.obj-inline .feature-icon { display: inline-block; width: 2.4em; height: 0.74em; vertical-align: -0.05em; }
 
-/* Options under the board: own block, each switch on its own line. */
-.options { flex-basis: 100%; display: grid; gap: 6px; }
-.options h3 { margin: 4px 0 0; font-size: 0.95rem; }
+/* Options tab: each switch on its own line. */
+.options { display: grid; justify-items: start; gap: 8px; width: fit-content; margin-inline: auto; }
+.options .btn { margin-top: 6px; }
+
+/* Tabs below the tools: Options, Rooms, Objects. */
+.info { margin: 28px auto 0; max-width: 760px; }
+.tabs { display: flex; justify-content: center; gap: 4px; margin-bottom: 14px; border-bottom: 2px solid var(--line); }
+.tab {
+  min-height: 42px;
+  margin-bottom: -2px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: 600 0.98rem/1 var(--sans);
+  cursor: pointer;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { border-color: var(--accent); color: var(--ink); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+.no-objects { text-align: center; }
+.tab-panel { min-height: 230px; } /* the page keeps its height, so it does not jump */
 
 /* Crosses on cells: about 80% of the cell. */
 .cell .mark { font-size: calc(var(--cell) * 0.95); line-height: 1; font-weight: 400; }
@@ -1663,20 +1703,18 @@ dialog.rules-big { width: 90vw; height: 90vh; max-width: none; max-height: none;
 /* Crosses on cells: 50% opaque (not the hint highlights). */
 .cell .mark:not(.act-x):not(.focus-mark), .cell .mark.auto { opacity: 0.5; }
 
-.options-head { display: flex; align-items: center; gap: 10px; }
-.options-head h3 { margin: 4px 0 0; font-size: 0.95rem; }
 
 
 .obj-inline { margin-left: 3px; font-size: 1.05em; }
 
-/* Icons and dots inside rule links: part of the link, but not underlined themselves. */
+/* Icons and dots inside clue links: part of the link, but not underlined themselves. */
 .ref .obj-inline, .ref .token.inline { text-decoration: none; display: inline-grid; }
 .person-link strong { color: inherit; }
 /* Name and dot share one center line; the name keeps the text baseline. */
 .person-ref { display: inline-flex; align-items: center; white-space: nowrap; }
 .person-ref .token.inline { margin-left: 4px; vertical-align: 0; }
 
-/* What the current tool does, next to the tool switch. */
+/* What the current tool does, above the tabs. */
 .tool-help { list-style: none; margin: 0; padding: 0; flex: 1 1 260px; display: grid; gap: 2px; color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
 .tool-help strong { color: var(--ink); font-weight: 600; }
 
@@ -1799,14 +1837,11 @@ h1 .difficulty { font-size: 0.8rem; margin-left: 4px; }
 .thumb-tile-shadow { fill: rgb(0 0 0 / 0.16); }
 .thumb-seal { fill: rgb(255 255 255 / 0.3); stroke: var(--grain2); stroke-width: 0.05; }
 .thumb-work { fill: none; stroke: var(--grain2); stroke-width: 0.05; stroke-dasharray: 0.1 0.07; }
-.thumb-obj { font-size: 0.4px; text-anchor: middle; dominant-baseline: middle; }
-.thumb-obj.small { font-size: 0.32px; }
 .thumb-door-gap { stroke: var(--surface); stroke-width: 0.26; }
 .thumb-door { stroke: hsl(28 60% 38%); stroke-width: 0.17; }
 .thumb-window { stroke: #fff; stroke-width: 0.22; }
 .thumb-window-glass { stroke: hsl(198 85% 55%); stroke-width: 0.11; }
 .thumb-room { fill: hsl(var(--rh) var(--room-s) var(--room-l)); }
-.thumb-blocked { fill: var(--blocked-bg); }
 .case-tick {
   position: absolute; inset: 0;
   width: 100%; height: 100%;
@@ -1862,7 +1897,6 @@ h1 .difficulty { font-size: 0.8rem; margin-left: 4px; }
 .case-group-head:hover::before { background: var(--accent); }
 .case-group-head:hover::after { border-color: var(--surface); }
 .case-group-info { color: var(--muted); font-size: 0.9rem; }
-.maker-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
 .maker-size input { width: 5.5em; }
 .maker-time { margin-top: 14px; }
 .hint-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
