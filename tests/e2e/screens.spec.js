@@ -43,6 +43,8 @@ test.describe('home', () => {
     await page.getByRole('button', { name: 'How to play' }).click();
     await expect(page.locator('#dialog')).toBeVisible();
     await expect(page.locator('#dialog h2')).toContainText('How to play');
+    // The page behind it is blurred.
+    expect(await page.locator('#dialog').evaluate(e => getComputedStyle(e, '::backdrop').backdropFilter)).toBe('blur(5px)');
     const width = async () => (await page.locator('#dialog').boundingBox()).width;
     expect(await width()).toBeCloseTo(1280, 0); // 80% of 1600
     await page.setViewportSize({ width: 390, height: 800 });

@@ -43,6 +43,9 @@ test.describe('e-book reader', () => {
     expect(await moving(page)).toBe(0);
     expect(await shadow(page, '.zoom-box button')).toBe('none');
     expect(await shadow(page, '#dialog')).toBe('none');
+    await page.getByRole('button', { name: 'Help' }).click();
+    expect(await page.locator('#dialog').evaluate(e => getComputedStyle(e, '::backdrop').backdropFilter)).toBe('none');
+    await page.keyboard.press('Escape');
     await page.goto('/index.html#/make');
     await expect(page.locator('.btn.generate')).toBeVisible();
     expect(await moving(page)).toBe(0);
