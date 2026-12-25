@@ -1859,7 +1859,6 @@ h1 .difficulty { font-size: 0.8rem; margin-left: 4px; }
   .cases { gap: 10px; }
 }
 /* Small cards: less space and smaller text. */
-.case-item { container-type: inline-size; }
 @container (max-width: 230px) {
   .case-card { height: 100%; padding: 8px 10px; }
   .case-thumb { margin-bottom: 6px; }
@@ -1949,7 +1948,7 @@ dialog.wide:has(.submit-view) { width: fit-content; max-width: calc(100vw - 24px
 .dialog-buttons:empty { display: none; }
 
 /* Box in the bottom right corner of a case card: close a case by hand. */
-.case-item { position: relative; }
+.case-item { position: relative; container-type: inline-size; }
 .case-close {
   position: absolute; right: 12px; bottom: 12px; z-index: 2;
   width: 26px; height: 26px; margin: 0;
