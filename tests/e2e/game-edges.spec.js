@@ -82,6 +82,18 @@ test.describe('mouse drags', () => {
     await page.mouse.up();
   });
 
+  test('a drag that ends on the same person does not select them', async ({ page }) => {
+    await open(page);
+    const alma = person(page, 'Alma');
+    await page.mouse.move(...mid(await alma.locator('.person-head .token').boundingBox()));
+    await page.mouse.down();
+    await page.mouse.move(...mid(await alma.locator('.person-name').boundingBox()), { steps: 4 });
+    await expect(page.locator('.drag-ghost')).toBeVisible();
+    await page.mouse.up();
+    await expect(page.locator('.drag-ghost')).toHaveCount(0);
+    await expect(alma).not.toHaveClass(/sel/);
+  });
+
   test('a cell counts once; moving inside it again does not count it twice', async ({ page }) => {
     await open(page, { pos: [-1, -1, -1, -1, -1, -1], nots: { 0: [0, 1], 1: [0] } });
     const tok = await person(page, 'Alma').locator('.token').boundingBox();

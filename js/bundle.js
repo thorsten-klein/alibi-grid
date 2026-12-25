@@ -13272,8 +13272,6 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
     rulesClosed = null;
   }
 
-  // The people column scrolls on its own (wide screens): it keeps its place over a redraw.
-  let sideTop = 0;
   let gameBox = null; // the .game element of the last draw
 
   // One board: a heading with its buttons next to it, then the board.
@@ -13367,8 +13365,7 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
           drawLegend(),
           drawObjectLegend()),
         el('div.flash', { role: 'status' }),
-        el('section.side', { onscroll: e => { sideTop = e.target.scrollTop; } },
-          rulesParts()),
+        el('section.side', {}, rulesParts()),
         // Instead of the column above: portrait, narrow screens, max mode, or when it would have to scroll (see CSS).
         el('button.btn.primary.rules-fab', { type: 'button', onclick: openRules }, '📜 Rules')),
     );
@@ -13376,7 +13373,6 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
     if (maxed) fitMaxed(); else fitBoards();
     maxScroll()?.scrollTo(scrollLeft, scrollTop);
     window.scrollTo(0, scrollY);
-    app.querySelector('.side').scrollTop = sideTop;
   }
 
   draw();
