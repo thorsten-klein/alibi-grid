@@ -95,6 +95,7 @@ Same words everywhere (on a touch screen, tap instead of click):
 - **Submit:** active once everyone is placed. Asks for the room and the murderer, then shows the result.
 - **Get hints:** your next step from your own board. "Show full deduction story" shows the whole solution.
 - **Share:** links to the empty board or to your board with notes. A QR code shows the link you pick.
+- **Zoom on the campaign screen:** the magnifier buttons in the top bar make the cases bigger or smaller. The size is kept.
 - Each board has its own zoom buttons next to its heading. Fullscreen is top right.
 - In landscape the case title is in the top bar, and the tools and clues are right of the board. In portrait the tools are below it.
   When the clues do not fit there without scrolling, the "Clues" button opens them instead.

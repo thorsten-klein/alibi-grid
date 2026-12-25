@@ -11394,6 +11394,16 @@ function roomHue(theme, k) {
   return Math.round((theme.hue + k * 137.5) % 360);
 }
 
+// A magnifier with + (zoom in) or − (zoom out). For the board and the campaign.
+function zoomIcon(plus) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'zicon');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = `<circle cx="10" cy="10" r="6.5"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="7" y1="10" x2="13" y2="10"/>${plus ? '<line x1="10" y1="7" x2="10" y2="13"/>' : ''}`;
+  return svg;
+}
+
 // Line icons (stroke style).
 const LINE_ICONS = {
   share: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>' +
@@ -12914,12 +12924,7 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
 
   // Zoom buttons of one board, next to its heading.
   function drawZoomButtons(key) {
-    const lens = '<circle cx="10" cy="10" r="6.5"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="7" y1="10" x2="13" y2="10"/>';
-    const btn = (cls, title, plus, d) => {
-      const b = el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => (maxed ? zoomMaxed(d) : keepZoom(key, nextZoom(key, d))) });
-      b.innerHTML = `<svg class="zicon" viewBox="0 0 24 24" aria-hidden="true">${lens}${plus ? '<line x1="10" y1="7" x2="10" y2="13"/>' : ''}</svg>`;
-      return b;
-    };
+    const btn = (cls, title, plus, d) => el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => (maxed ? zoomMaxed(d) : keepZoom(key, nextZoom(key, d))) }, zoomIcon(plus));
     return el('div.zoom-box', { 'data-zoom': key }, btn('zoom-out', 'Smaller board', false, -1), btn('zoom-in', 'Bigger board', true, 1));
   }
 
@@ -14409,63 +14414,101 @@ function caseStatus(state) {
   return state?.pos?.some(x => x >= 0) ? 'started' : 'new';
 }
 
+// Zoom buttons for the top bar: one column of cases more (smaller) or less (bigger).
+// Kept as the width of a card, so a turned phone gets a number of columns that fits.
+function caseZoom(groups) {
+  const MIN_CARD = 100, MAX_CARD = 620; // px
+  const gap = () => Number.parseFloat(getComputedStyle(groups.querySelector('.cases')).columnGap);
+  const columns = () => {
+    const least = Number.parseFloat(getComputedStyle(groups).getPropertyValue('--card'));
+    return Math.max(1, Math.floor((groups.clientWidth + gap()) / (least + gap())));
+  };
+  const cardWidth = count => Math.floor((groups.clientWidth + gap()) / count - gap());
+  const setWidth = px => groups.style.setProperty('--card', `${px}px`);
+  const change = step => {
+    // The first case in view stays where it is.
+    const items = [...groups.querySelectorAll('.case-item')];
+    const above = items.filter(e => e.getBoundingClientRect().top < 0).length;
+    const first = items[Math.min(above, items.length - 1)];
+    const top = first.getBoundingClientRect().top;
+    const px = cardWidth(columns() + step);
+    setWidth(px);
+    setSetting('cardWidth', px);
+    update();
+    window.scrollBy(0, first.getBoundingClientRect().top - top);
+  };
+  const button = (title, plus, step) => el('button.btn.icon', { type: 'button', title, 'aria-label': title, onclick: () => change(step) }, zoomIcon(plus));
+  const zoomOut = button('Smaller cases', false, 1), zoomIn = button('Bigger cases', true, -1);
+  function update() {
+    const now = columns();
+    zoomOut.disabled = cardWidth(now + 1) < MIN_CARD;
+    zoomIn.disabled = now === 1 || cardWidth(now - 1) > MAX_CARD;
+  }
+  const kept = getSetting('cardWidth', null);
+  if (kept) setWidth(kept);
+  new ResizeObserver(update).observe(groups); // also calls it once at the start
+  return el('div.case-zoom', {}, zoomOut, zoomIn);
+}
+
 function renderCampaign(theme) {
   const saved = savedLevels();
   const campaign = CAMPAIGNS.find(c => c.theme === theme.id);
   document.title = `${theme.title} · Alibi Grid`;
+  // Cases grouped by difficulty: Beginner, Medium, Hard, Expert.
+  // Each group folds open and shut. Folded groups are remembered per campaign.
+  const groups = el('div.case-groups', {}, groupsOf(campaign.levels).map(({ g, items }) => el('details.case-group', {
+    open: !getSetting('foldedGroups', {})[theme.id]?.includes(g),
+    ontoggle: e => {
+      const all = getSetting('foldedGroups', {});
+      const mine = new Set(all[theme.id] || []);
+      e.target.open ? mine.delete(g) : mine.add(g);
+      setSetting('foldedGroups', { ...all, [theme.id]: [...mine] });
+    },
+  },
+    el('summary.case-group-head', {},
+      el('h2', {}, groupTitle(g)),
+      el('span.case-group-info', {},
+        `${closedCount(theme, items, saved)} / ${items.length} solved`)),
+    // Extra cases have every difficulty and size: buttons show only one.
+    g === 'extra' ? extraFilter(items) : '',
+    el('ol.cases', {}, items.filter(([lv]) => g !== 'extra' || shownExtra(lv, items)).map(([lv, i]) => {
+      const state = saved[levelKey(theme.id, lv)];
+      const status = caseStatus(state);
+      // A box in the corner closes (or opens) a case by hand. It sits next to the
+      // card's link, not in it, so a tick does not open the case.
+      const closeBox = el('input.case-close', {
+        type: 'checkbox', checked: status === 'solved',
+        title: status === 'solved' ? 'Closed. Untick to open it again.' : 'Tick to close this case',
+        'aria-label': `Case ${items.findIndex(([, j]) => j === i) + 1} closed`,
+        onchange: e => {
+          // Tick: closed. Untick: open again, and the board is no longer locked.
+          const old = loadLevel(levelKey(theme.id, lv)) || {};
+          saveLevel(levelKey(theme.id, lv), { ...old, closed: e.target.checked, solved: e.target.checked && !!old.solved });
+          const y = window.scrollY;
+          renderCampaign(theme);
+          window.scrollTo(0, y);
+        },
+      });
+      return el('li.case-item', { style: { '--h': theme.hue } }, closeBox, el(`a.case-card.${status}`, { href: `#/c/${theme.id}/${i}`, style: { '--h': theme.hue } },
+        caseThumb(theme, lv),
+        el('span.case-num', {}, `Case ${items.findIndex(([, j]) => j === i) + 1}`),
+        el('span.case-size', {}, `${lv.size} × ${lv.size} `, difficultyBadge(lv.tries, { hard: lv.hard, hardest: lv.hardest, steps: lv.steps })),
+        el('span.case-victim', {}, `Victim: ${lv.people[lv.victim]}`),
+        theme.mix ? el('span.case-victim', {}, lv.rules.map(r => RULE_LABEL[r]).join(' · ')) : null,
+        status === 'started' ? el('span.case-status', {}, 'In progress') : null,
+        // Solved cases get a big green tick over the whole card.
+        status === 'solved' ? caseTick() : null));
+    })))));
   app.replaceChildren(
     el('nav.topbar', {},
       el('a.btn.icon.back', { href: '#/', title: 'Back to all campaigns', 'aria-label': 'Back to all campaigns' }, icon('back')),
-      el('a.topbar-title', { href: '#/', title: 'Main page' }, logo('.bar-logo'), 'Alibi Grid')),
+      el('a.topbar-title', { href: '#/', title: 'Main page' }, logo('.bar-logo'), 'Alibi Grid'),
+      caseZoom(groups)),
     el('header.campaign-head', { style: { '--h': theme.hue } },
       el('span.campaign-icon.big', { 'aria-hidden': 'true' }, theme.icon),
       el('div', {}, el('h1', {}, theme.title), el('p.lede', {}, theme.tagline))),
     ruleList(theme),
-    // Cases grouped by difficulty: Beginner, Medium, Hard, Expert.
-    // Each group folds open and shut. Folded groups are remembered per campaign.
-    el('div.case-groups', {}, groupsOf(campaign.levels).map(({ g, items }) => el('details.case-group', {
-      open: !getSetting('foldedGroups', {})[theme.id]?.includes(g),
-      ontoggle: e => {
-        const all = getSetting('foldedGroups', {});
-        const mine = new Set(all[theme.id] || []);
-        e.target.open ? mine.delete(g) : mine.add(g);
-        setSetting('foldedGroups', { ...all, [theme.id]: [...mine] });
-      },
-    },
-      el('summary.case-group-head', {},
-        el('h2', {}, groupTitle(g)),
-        el('span.case-group-info', {},
-          `${closedCount(theme, items, saved)} / ${items.length} solved`)),
-      // Extra cases have every difficulty and size: buttons show only one.
-      g === 'extra' ? extraFilter(items) : '',
-      el('ol.cases', {}, items.filter(([lv]) => g !== 'extra' || shownExtra(lv, items)).map(([lv, i]) => {
-        const state = saved[levelKey(theme.id, lv)];
-        const status = caseStatus(state);
-        // A box in the corner closes (or opens) a case by hand. It sits next to the
-        // card's link, not in it, so a tick does not open the case.
-        const closeBox = el('input.case-close', {
-          type: 'checkbox', checked: status === 'solved',
-          title: status === 'solved' ? 'Closed. Untick to open it again.' : 'Tick to close this case',
-          'aria-label': `Case ${items.findIndex(([, j]) => j === i) + 1} closed`,
-          onchange: e => {
-            // Tick: closed. Untick: open again, and the board is no longer locked.
-            const old = loadLevel(levelKey(theme.id, lv)) || {};
-            saveLevel(levelKey(theme.id, lv), { ...old, closed: e.target.checked, solved: e.target.checked && !!old.solved });
-            const y = window.scrollY;
-            renderCampaign(theme);
-            window.scrollTo(0, y);
-          },
-        });
-        return el('li.case-item', { style: { '--h': theme.hue } }, closeBox, el(`a.case-card.${status}`, { href: `#/c/${theme.id}/${i}`, style: { '--h': theme.hue } },
-          caseThumb(theme, lv),
-          el('span.case-num', {}, `Case ${items.findIndex(([, j]) => j === i) + 1}`),
-          el('span.case-size', {}, `${lv.size} × ${lv.size} `, difficultyBadge(lv.tries, { hard: lv.hard, hardest: lv.hardest, steps: lv.steps })),
-          el('span.case-victim', {}, `Victim: ${lv.people[lv.victim]}`),
-          theme.mix ? el('span.case-victim', {}, lv.rules.map(r => RULE_LABEL[r]).join(' · ')) : null,
-          status === 'started' ? el('span.case-status', {}, 'In progress') : null,
-          // Solved cases get a big green tick over the whole card.
-          status === 'solved' ? caseTick() : null));
-      }))))),
+    groups,
   );
 }
 

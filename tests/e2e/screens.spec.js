@@ -53,6 +53,63 @@ test.describe('home', () => {
 });
 
 test.describe('campaign', () => {
+  test('phone: small case cards, two or more in a row', async ({ page }) => {
+    for (const [width, height, inRow] of [[320, 640, 2], [390, 844, 2], [844, 390, 5]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/index.html#/c/manor');
+      const tops = await page.locator('.cases').first().locator('.case-item').evaluateAll(all => all.map(e => e.offsetTop));
+      expect(tops.filter(top => top === tops[0]).length, `${width} px`).toBe(inRow);
+      // The box to close a case does not cover the victim's name.
+      const covered = await page.locator('.case-item').evaluateAll(all => all.filter(item => {
+        const box = item.querySelector('.case-close').getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(item.querySelector('.case-victim'));
+        return [...range.getClientRects()].some(r => r.right > box.left && r.bottom > box.top && r.top < box.bottom);
+      }).length);
+      expect(covered, `${width} px`).toBe(0);
+    }
+  });
+
+  // How many cases stand in the first row.
+  const inFirstRow = page => page.locator('.cases').first().locator('.case-item').evaluateAll(all => all.filter(e => e.offsetTop === all[0].offsetTop).length);
+  const smaller = page => page.getByRole('button', { name: 'Smaller cases' });
+  const bigger = page => page.getByRole('button', { name: 'Bigger cases' });
+
+  test('zoom buttons: one column more or less, and the first case in view stays there', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/index.html#/c/manor');
+    expect(await inFirstRow(page)).toBe(2);
+    await bigger(page).click();
+    expect(await inFirstRow(page)).toBe(1);
+    await expect(bigger(page)).toBeDisabled();
+    await smaller(page).click();
+    await smaller(page).click();
+    expect(await inFirstRow(page)).toBe(3);
+    await expect(smaller(page)).toBeDisabled();
+    await expect(bigger(page)).toBeEnabled();
+    await page.locator('.case-item').nth(60).evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 5));
+    const tops = () => page.locator('.case-item').evaluateAll(all => all.map(e => e.getBoundingClientRect().top));
+    const before = await tops();
+    const first = before.findIndex(top => top >= 0);
+    await bigger(page).click();
+    expect(await inFirstRow(page)).toBe(2);
+    expect(Math.abs((await tops())[first] - before[first])).toBeLessThan(2);
+    // A wide window: cases do not get wider than the limit.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(bigger(page)).toBeEnabled();
+    while (await bigger(page).isEnabled()) await bigger(page).click();
+    expect(await inFirstRow(page)).toBe(2);
+  });
+
+  test('the case size is kept', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/index.html#/c/manor');
+    await smaller(page).click();
+    await page.reload();
+    await expect(page.locator('.case-item').first()).toBeVisible();
+    expect(await inFirstRow(page)).toBe(3);
+  });
+
   test('cases come in four foldable groups, each card with a picture and a badge', async ({ page }) => {
     await page.goto('/index.html#/c/manor');
     await expect(page.locator('.case-group-head h2')).toHaveText(['Beginner', 'Medium', 'Hard', 'Expert', 'Additional Extra Levels']);

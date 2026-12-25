@@ -227,7 +227,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card)), 1fr));
   gap: 16px;
 }
 
@@ -1851,6 +1851,35 @@ h1 .difficulty { font-size: 0.8rem; margin-left: 4px; }
 .tick-halo { stroke: var(--surface); stroke-width: 17; opacity: 0.85; }
 .tick-line { stroke: var(--good); stroke-width: 11; }
 .case-card.solved .case-thumb { opacity: 0.7; }
+
+/* --card: the least width of a card. The buttons in the top bar change it. */
+.case-groups { --card: 280px; }
+@media (max-width: 600px), (max-height: 500px) {
+  .case-groups { --card: 130px; }
+  .cases { gap: 10px; }
+}
+/* Small cards: less space and smaller text. */
+.case-item { container-type: inline-size; }
+@container (max-width: 230px) {
+  .case-card { height: 100%; padding: 8px 10px; }
+  .case-thumb { margin-bottom: 6px; }
+  .case-num { font-size: 1rem; }
+  .case-size { font-size: 0.88rem; }
+  .case-victim { padding-right: 28px; font-size: 0.78rem; } /* room for the box in the corner */
+  .case-item .case-close { right: 8px; bottom: 8px; }
+}
+/* Very small cards: no victim. */
+@container (max-width: 125px) {
+  .case-card { padding: 6px 6px 38px; }
+  .case-victim { display: none; }
+}
+
+/* Zoom buttons in the top bar of a campaign: same row as the name, on phones too. */
+.case-zoom { display: flex; flex: none; gap: 6px; }
+@media (max-width: 600px) {
+  .topbar:has(.case-zoom) { flex-wrap: nowrap; }
+  .topbar:has(.case-zoom) .topbar-title { flex: 1 1 0; min-width: 0; font-size: 1.5rem; }
+}
 
 /* ---------- case groups ---------- */
 
