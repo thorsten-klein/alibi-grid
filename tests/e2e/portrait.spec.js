@@ -143,3 +143,12 @@ test('phone on its side: the rules get smaller to fit; a tap on plain text keeps
   await dialog(page).getByRole('heading', { name: 'People' }).click();
   await expect(dialog(page)).toBeVisible();
 });
+
+test('phone: the second row of the top bar is on the right', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(LINK);
+  const at = q => page.locator(q).evaluate(e => e.getBoundingClientRect().toJSON());
+  const full = await at('.topbar .fs'), submit = await at('.topbar .submit');
+  expect(submit.top).toBeGreaterThanOrEqual(full.bottom);
+  expect(submit.right).toBeCloseTo(full.right, 0);
+});
