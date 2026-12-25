@@ -1924,8 +1924,8 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       case 'col': return [`Was in column ${colName(cl.v)}.`];
       case 'same': return ['Was in the same room as ', link('person', cl.v, personRef(cl.v)), '.'];
       case 'alone': return ['Was alone in a room.'];
-      case 'door': return ['Was in front of a ', link('door', 0, ['door', objIcon('🚪')]), '.'];
-      case 'window': return ['Was in front of a ', link('window', 0, ['window', objIcon('🪟')]), '.'];
+      case 'door': return ['Was in front of a ', link('door', 0, ['door', objIcon(featureIcon('door'))]), '.'];
+      case 'window': return ['Was in front of a ', link('window', 0, ['window', objIcon(featureIcon('window'))]), '.'];
       case 'bandit': return ['Was a ', el('strong', {}, 'bandit'), '.'];
       case 'notBandit': return ['Was ', el('em', {}, 'not'), ' a bandit.'];
       case 'withBandit': return ['Was in the same room as a ', el('strong', {}, 'bandit'), '.'];
@@ -2082,13 +2082,15 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
     });
   }
 
-  // A door or window as on the board: a bar in a piece of wall.
+  // A door or window as on the board: a bar in a piece of wall. For the Objects tab and the clues.
   function featureIcon(kind) {
-    const node = el(`span.key-icon.${kind}-key`, { 'aria-hidden': 'true' });
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'feature-icon');
+    svg.setAttribute('viewBox', '0 18 52 16');
     const [back, front] = kind === 'door' ? ['door-gap', 'door'] : ['window', 'window-glass'];
     const line = (cls, from, to) => `<line class="${cls}" x1="${from}" y1="26" x2="${to}" y2="26"/>`;
-    node.innerHTML = `<svg viewBox="0 0 52 52">${line('key-wall', 0, 52)}${line(back, 11, 41)}${line(front, 11, 41)}</svg>`;
-    return node;
+    svg.innerHTML = line('wall-piece', 0, 52) + line(back, 11, 41) + line(front, 11, 41);
+    return svg;
   }
 
   // Legend keys for doors and windows.
@@ -2098,7 +2100,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       ['window', level.windows?.length, 'window', 'a person on this cell is "in front of a window"'],
     ].filter(([, has]) => has).map(([kind, , name, what]) => el(`button.key${state.highlight?.kind === kind ? '.on' : ''}`,
       { type: 'button', onclick: () => setHighlight({ kind, v: 0 }) },
-      featureIcon(kind),
+      el('span.key-icon', { 'aria-hidden': 'true' }, featureIcon(kind)),
       el('span', {}, name, el('small', {}, what))));
   }
 

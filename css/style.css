@@ -1630,10 +1630,11 @@ dialog.clues-big { width: 90vw; height: 90vh; max-width: none; max-height: none;
 .door { stroke: hsl(28 60% 38%); stroke-width: 7px; }
 .window { stroke: #fff; stroke-width: 10px; }
 .window-glass { stroke: hsl(198 85% 55%); stroke-width: 5px; }
-/* The same bars in the Objects tab, in a piece of wall. */
-.key-wall { stroke: var(--wall); stroke-width: 5px; }
-.door-key, .window-key { overflow: hidden; }
-.door-key svg, .window-key svg { display: block; width: 52px; height: 52px; }
+/* The same bars in the Objects tab and the clues, in a piece of wall. */
+.wall-piece { stroke: var(--wall); stroke-width: 5px; }
+.feature-icon { display: block; width: 52px; height: 16px; }
+.ref .obj-inline:has(.emoji-icon) { vertical-align: -0.25em; } /* in line with the text */
+.obj-inline .feature-icon { display: inline-block; width: 2.4em; height: 0.74em; vertical-align: -0.05em; }
 
 /* Options tab: each switch on its own line. */
 .options { display: grid; justify-items: start; gap: 8px; width: fit-content; margin-inline: auto; }

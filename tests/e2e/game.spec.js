@@ -429,6 +429,14 @@ test.describe('undo, reset and options', () => {
     expect(await middle('.info')).toBeCloseTo(await middle('.more'), 0);
   });
 
+  test('a clue about a door shows the door as on the board', async ({ page }) => {
+    await page.goto('/index.html#/c/manor/0');
+    const bar = page.locator('.clues .feature-icon .door').first();
+    await expect(bar).toBeAttached();
+    const color = locator => locator.evaluate(e => getComputedStyle(e).stroke);
+    expect(await color(bar)).toBe(await color(page.locator('.features .door').first()));
+  });
+
   test('legend: rooms and objects light up their cells', async ({ page }) => {
     await open(page);
     await page.getByRole('tab', { name: 'Rooms' }).click();
