@@ -7,7 +7,8 @@
 // every part needed.
 // The levels come from levels/. Also check that js/levels.js and js/bundle.js
 // are up to date. This check writes no files.
-// Run: node tools/check.mjs
+// Run: node tools/check.mjs        all levels
+//      node tools/check.mjs 2/16   shard 2 of 16 (the files are checked in shard 1)
 
 import { themeById, blockingSet } from '../js/themes.js';
 import { decodeLevel } from '../js/levelCodec.js';
@@ -76,10 +77,15 @@ function caseProblems(theme, raw) {
   return problems;
 }
 
+const [shard, shards] = (process.argv[2] || '1/1').split('/').map(Number);
+if (!(shard >= 1 && shard <= shards)) throw new Error(`Bad shard: ${process.argv[2]}`);
+
 let failed = 0;
+let at = 0; // counts the cases of all campaigns, so the shards are even
 for (const c of CAMPAIGNS) {
   const theme = themeById(c.theme);
   c.levels.forEach((raw, i) => {
+    if (at++ % shards !== shard - 1) return;
     const problems = caseProblems(theme, raw);
     if (!problems.length) return;
     failed++;
@@ -88,11 +94,13 @@ for (const c of CAMPAIGNS) {
 }
 // A missing file counts as out of date.
 const isStale = (path, text) => { try { return readFileSync(path, 'utf8') !== text; } catch { return true; } };
-const levels = compileLevels(CAMPAIGNS);
-for (const [path, text] of [[LEVELS_PATH, levels], [BUNDLE_PATH, buildBundle(levels)]]) {
-  if (!isStale(path, text)) continue;
-  failed++;
-  console.log(`FAIL js/${path.pathname.split('/').pop()} is out of date. Run: node tools/bundle.mjs`);
+if (shard === 1) {
+  const levels = compileLevels(CAMPAIGNS);
+  for (const [path, text] of [[LEVELS_PATH, levels], [BUNDLE_PATH, buildBundle(levels)]]) {
+    if (!isStale(path, text)) continue;
+    failed++;
+    console.log(`FAIL js/${path.pathname.split('/').pop()} is out of date. Run: node tools/bundle.mjs`);
+  }
 }
-console.log(failed ? `${failed} levels failed` : 'all levels ok');
+console.log(failed ? `${failed} levels failed` : `${shards > 1 ? `shard ${shard}/${shards}: ` : ''}all levels ok`);
 process.exit(failed ? 1 : 0);

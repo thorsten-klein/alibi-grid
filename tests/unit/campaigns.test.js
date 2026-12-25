@@ -12,13 +12,16 @@ import { DIFFICULTY, difficultyIndex, campaignCaseName, fitsLimit } from '../../
 import { plainT } from './helpers.js';
 
 const [shardIndex, shardTotal] = (process.env.TEST_SHARD || '1/1').split('/').map(Number);
-const campaigns = CAMPAIGNS.filter((_, i) => (i % shardTotal) === (shardIndex - 1));
+let at = 0; // counts the cases of all campaigns, so the shards are even
 
-for (const c of campaigns) {
+for (const c of CAMPAIGNS) {
+  const first = at;
+  at += c.levels.length;
   const theme = themeById(c.theme);
   const blocking = blockingSet(theme);
   test(`${c.theme}: every case is unique and deducible`, () => {
     c.levels.forEach((raw, i) => {
+      if ((first + i) % shardTotal !== shardIndex - 1) return;
       const level = decodeLevel(theme, raw);
       const name = `${c.theme} ${campaignCaseName(c.levels, i)}`;
       const res = solve(level, blocking, { limit: 2 });
