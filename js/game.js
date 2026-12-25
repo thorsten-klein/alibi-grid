@@ -2287,9 +2287,9 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
         el('a.topbar-title', { href: '#/', title: 'Main page' }, logo('.bar-logo'), el('span', {}, 'Alibi Grid')),
         inBar ? el('div.bar-case', { style: { '--h': theme.hue } }, caseTitle()) : null,
 
-        el('button.btn.icon', { type: 'button', onclick: openShare, title: 'Share this case', 'aria-label': 'Share this case' }, icon('share')),
-        el('button.btn', { type: 'button', onclick: showHelp, title: 'How to play', 'aria-label': 'Help: how to play' }, el('strong', {}, '?'), el('span.wide-only', {}, 'Help')),
-        el('button.btn', { type: 'button', onclick: reset, title: 'Reset or new board', 'aria-label': 'Reset' }, el('span.wide-only', {}, 'Reset …'), el('span.narrow-only', { 'aria-hidden': 'true' }, icon('reset'))),
+        el('button.btn', { type: 'button', onclick: openShare, title: 'Share this case', 'aria-label': 'Share this case' }, icon('share'), el('span.btn-text', {}, 'Share')),
+        el('button.btn', { type: 'button', onclick: showHelp, title: 'How to play', 'aria-label': 'Help: how to play' }, el('strong', {}, '?'), el('span.btn-text', {}, 'Help')),
+        el('button.btn', { type: 'button', onclick: reset, title: 'Reset or new board', 'aria-label': 'Reset' }, icon('reset'), el('span.btn-text', {}, 'Reset …')),
         submitButton(),
         fullscreenButton()),
       el(`div.game${maxed ? '.maxed' : ''}`, { style: { '--h': theme.hue, '--n': n, '--sel': state.selected === null ? 'transparent' : color(state.selected) } },
