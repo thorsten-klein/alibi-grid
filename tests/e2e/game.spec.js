@@ -388,7 +388,7 @@ test.describe('undo, reset and options', () => {
     await expect(page.getByRole('button', { name: 'Bigger board' }).first()).toBeDisabled();
   });
 
-  test('tabs: Options, Rooms and Objects, by click and arrow keys; the open one is kept', async ({ page }) => {
+  test('tabs: Options, Rooms and Objects, by click and arrow keys', async ({ page }) => {
     await open(page);
     const tab = name => page.getByRole('tab', { name });
     const parts = { Options: '.options', Rooms: '.room-legend', Objects: '.object-legend' };
@@ -420,13 +420,21 @@ test.describe('undo, reset and options', () => {
     await expectOpen('Objects');
     await expect(tab('Objects')).toBeFocused();
     await page.keyboard.press('a'); // other keys do nothing
-    await page.reload();
     await expectOpen('Objects');
     // The tools stand in the middle of their column.
     // The tabs stand in the middle of the page.
     const middle = q => page.locator(q).evaluate(e => { const r = e.getBoundingClientRect(); return (r.left + r.right) / 2; });
     expect(await middle('.tool-box')).toBeCloseTo(await middle('.tools'), 0);
     expect(await middle('.info')).toBeCloseTo(await middle('.more'), 0);
+  });
+
+  // Its own test: a page load can drop the coverage of the page before it.
+  test('the open tab is kept', async ({ page }) => {
+    await open(page);
+    await page.getByRole('tab', { name: 'Objects' }).click();
+    await page.reload();
+    await expect(page.getByRole('tab', { name: 'Objects' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('.object-legend')).toBeVisible();
   });
 
   test('a clue about a door shows the door as on the board', async ({ page }) => {
@@ -513,6 +521,8 @@ test.describe('submit', () => {
     await expect(dialog(page).getByRole('button', { name: 'Submit answer' })).toBeDisabled();
     await dialog(page).getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog(page)).not.toBeVisible();
+    await page.getByRole('button', { name: 'Submit' }).click(); // it opens again
+    await expect(dialog(page)).toBeVisible();
   });
 
   test('a solved campaign case goes on to the next case', async ({ page }) => {
@@ -528,7 +538,7 @@ test.describe('submit', () => {
 });
 
 test.describe('share and help', () => {
-  test('share shows a QR code of the link you pick; a link can be too long', async ({ page }) => {
+  test('share shows a QR code of the link you pick', async ({ page }) => {
     await open(page, { pos: [5, -1, -1, -1, -1, -1] });
     await page.getByRole('button', { name: 'Share this case' }).click();
     const code = dialog(page).locator('.qr-code');
@@ -539,10 +549,13 @@ test.describe('share and help', () => {
     await button('Your board').click();
     await expect(button('Your board')).toHaveAttribute('aria-pressed', 'true');
     expect(await picture()).not.toBe(empty);
+  });
+
+  test('a link can be too long for a QR code', async ({ page }) => {
     await page.goto(`/index.html?${'x'.repeat(3000)}#/c/manor/0`);
     await page.getByRole('button', { name: 'Share this case' }).click();
     await expect(dialog(page)).toContainText('This link is too long for a QR code.');
-    await expect(code).toHaveCount(0);
+    await expect(dialog(page).locator('.qr-code')).toHaveCount(0);
   });
 
   test('share offers two links that copy', async ({ page, context }) => {

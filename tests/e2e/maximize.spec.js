@@ -268,7 +268,7 @@ test('turning the device moves the title between the top bar and the page', asyn
 
 test('phone on its side: button texts only where the longest title still fits', async ({ page }) => {
   await page.setViewportSize({ width: 839, height: 390 });
-  await page.goto('/index.html#/c/manor/150');
+  await page.goto('/index.html#/c/manor/168');
   const title = page.locator('.bar-case h1');
   const fits = () => title.evaluate(e => e.scrollWidth <= e.clientWidth);
   const text = page.locator('.topbar .btn-text').first();
