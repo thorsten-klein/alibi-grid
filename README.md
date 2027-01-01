@@ -107,17 +107,17 @@ Same words everywhere (on a touch screen, tap instead of click):
 - **Zoom on the campaign screen:** the magnifier buttons in the top bar make the cases bigger or smaller. The size is kept.
 - Each board has its own zoom buttons next to its heading. Fullscreen is top right.
 - In landscape the case title is in the top bar, and the tools and clues are right of the board. In portrait the tools are below it.
-  When the clues do not fit there without scrolling, the "Clues" button opens them instead.
+  When the clues do not fit there, they scroll. With "Embed in screen" off, only the "Clues" button shows them then.
 - By default a board is as big as fits, with the tools still on screen. "↺ Reset" in the options brings this size back.
 - "Maximize board" fills the window: only the title, the board, the tools, Undo, Redo, Get hints, Submit and Clues.
   In landscape the board has the full height and the rest is on its right.
   Its clues dialog is big, with two columns, so mostly all clues fit without scrolling.
   The story shows when there is space for it.
   Zoom in there to scroll around the board. Press the button again (or Escape) to go back.
-- Portrait and narrow screens show only the board. The "Clues" button at the bottom right opens the special rules and the people with their clues.
+- The "Clues" button at the bottom right opens the special rules and the people with their clues.
   Pick a person or drag one out, and the board comes back.
-- The "Embed in screen" switch in the clues dialog keeps the clues on screen: next to the board in landscape, below the tools in portrait.
-  The "Clues" button stays. Use the switch again to turn it off. Max mode shows them only in landscape.
+- The clues are on screen too: next to the board in landscape, below the tools in portrait. Max mode shows them only in landscape.
+  The "Embed in screen" switch in the clues dialog turns this off. Then portrait and narrow screens show only the board.
 - E-book readers (PocketBook, Kindle, Kobo, Tolino) show no animations.
 - All icons are our own painted pictures (`art/icons/`, listed in `js/icons.js`), so no emoji font is needed. A new emoji in the code needs a picture there.
 - **Custom level…** (card on the home screen): pick the board size, difficulty, special rules and case facts, then Generate.

@@ -1,7 +1,8 @@
 // "Embed in screen" in the clues dialog: the clues stay on screen, and so does the Clues button.
+// It is on by default.
 
 import { test, expect } from './fixtures.js';
-import { caseLink } from './helpers.js';
+import { caseLink, seedStorage } from './helpers.js';
 
 const LINK = caseLink('../fixtures/manor-medium-3.json', 'manor');
 const fab = page => page.locator('.clues-fab');
@@ -9,7 +10,9 @@ const side = page => page.locator('.side');
 const embed = page => page.locator('#dialog').getByRole('switch', { name: 'Embed in screen' });
 const box = (page, q) => page.locator(q).first().boundingBox();
 
+// Start with it off.
 async function open(page, width, height) {
+  await seedStorage(page, { settings: { embedClues: false } });
   await page.setViewportSize({ width, height });
   await page.goto(LINK);
   await expect(side(page)).toBeHidden();
@@ -20,6 +23,29 @@ async function toggleEmbed(page) {
   await embed(page).click();
   await expect(page.locator('#dialog')).toBeHidden();
 }
+
+for (const [name, w, h] of [['landscape', 1280, 600], ['portrait', 390, 800]]) {
+  test(`on by default: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(LINK);
+    await expect(side(page)).toBeVisible();
+    await fab(page).click();
+    await expect(embed(page)).toBeChecked();
+  });
+}
+
+test('the board can still get bigger than the window is high', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto(LINK);
+  const before = await box(page, '.board-frame');
+  const bigger = page.getByRole('button', { name: 'Bigger board' });
+  for (let k = 0; k < 3; k++) await bigger.click();
+  const board = await box(page, '.board-frame'), clues = await box(page, '.side');
+  expect(board.width).toBeGreaterThan(before.width * 1.2);
+  expect(board.width).toBeGreaterThan(600);
+  expect(clues.x).toBeGreaterThanOrEqual(board.x + board.width);
+  expect(clues.width).toBeGreaterThanOrEqual(300);
+});
 
 for (const [name, w, h] of [['desktop', 1280, 600], ['phone on its side', 800, 390]]) {
   test(`landscape: the clues are next to the board: ${name}`, async ({ page }) => {
@@ -65,7 +91,7 @@ test('the clues get the free width; the board keeps its size', async ({ page }) 
 });
 
 test('the clues keep their scroll place when a person is picked', async ({ page }) => {
-  await open(page, 1280, 600);
+  await open(page, 1000, 600);
   await toggleEmbed(page);
   const last = side(page).locator('li.person').last();
   await last.scrollIntoViewIfNeeded();
@@ -101,10 +127,8 @@ test('max mode: the clues are between the title and the tools; not in portrait',
   await expect(page.locator('#dialog .embed-clues')).toBeHidden();
 });
 
-test('Reset in the options turns it off', async ({ page }) => {
+test('Reset in the options turns it on again', async ({ page }) => {
   await open(page, 1280, 600);
-  await toggleEmbed(page);
-  await expect(side(page)).toBeVisible();
   await page.getByRole('button', { name: '↺ Reset' }).click();
-  await expect(side(page)).toBeHidden();
+  await expect(side(page)).toBeVisible();
 });

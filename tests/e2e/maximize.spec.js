@@ -2,7 +2,7 @@
 // Max mode: only the title, the board, the tools, Submit and Clues fill the window.
 
 import { test, expect } from './fixtures.js';
-import { caseLink } from './helpers.js';
+import { caseLink, seedStorage } from './helpers.js';
 import { CAMPAIGNS } from '../../js/levels.js';
 
 const LINK = caseLink('../fixtures/manor-medium-3.json', 'manor');
@@ -117,7 +117,9 @@ for (const [name, w, h] of [['desktop', 1280, 720], ['phone', 390, 800], ['small
     await expect(page.locator('#dialog')).toContainText('Hints');
     await page.keyboard.press('Escape'); // closes only the dialog
     await expect(normal(page)).toBeVisible();
-    for (const q of ['.side', '.tool-help', '.options', '.room-legend']) await expect(page.locator(q).first()).toBeHidden();
+    // The clues show only in landscape.
+    await expect(page.locator('.side')).toBeVisible({ visible: w / h >= 4 / 3 });
+    for (const q of ['.tool-help', '.options', '.room-legend']) await expect(page.locator(q).first()).toBeHidden();
     await normal(page).click();
     expect(await width(page)).toBeCloseTo(before, 0);
   });
@@ -310,6 +312,7 @@ test('split view: both boards and the tools are on screen', async ({ page }) => 
 });
 
 test('phone on its side: the board is on top, the rules are behind the button', async ({ page }) => {
+  await seedStorage(page, { settings: { embedClues: false } });
   await page.setViewportSize({ width: 800, height: 390 });
   await page.goto(LINK);
   await expect(page.locator('.side')).toBeHidden();

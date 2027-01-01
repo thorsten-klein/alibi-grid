@@ -11566,7 +11566,7 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
     pulseHidden: false, // also blink cells whose dot is hidden (crossed, taken, placed elsewhere)
     split: false, // two boards: floor plan on top, placing board below
     showNots: false, // the whole "can't be here" feature: dots, dialog parts and hints
-    embedClues: false, // the clues are always on screen, not only in the dialog
+    embedClues: true, // the clues are always on screen, not only in the dialog
   };
   const assists = Object.fromEntries(Object.entries(OPTION_DEFAULTS).map(([k, v]) => [k, getSetting(k, v)]));
 
@@ -12570,7 +12570,12 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
     return ZOOMS.find(z => z > zooms[key] + 0.01 && z <= widthZoom(key));
   }
 
+  // Embedded clues take the width the boards do not need (see --boards in the CSS).
+  // To measure, the boards first get all the width they can have.
+  const widenBoards = () => gameBox.style.setProperty('--boards', '100vw');
+
   function fitBoards() {
+    widenBoards();
     const story = app.querySelector('.story');
     story.hidden = false;
     const fits = sizeBoards();
@@ -12581,6 +12586,8 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
       sizeBoards();
       if (fits && zooms.zoom <= size * 1.01) { story.hidden = false; sizeBoards(); }
     }
+    const widths = Object.keys(zooms).filter(frameOf).map(key => frameOf(key).getBoundingClientRect().width);
+    gameBox.style.setProperty('--boards', `${Math.ceil(Math.max(...widths)) + 1}px`);
     // The clues column would have to scroll: show the Clues button instead. Embedded clues may scroll.
     const side = app.querySelector('.side');
     gameBox.classList.remove('tight');
@@ -12695,9 +12702,15 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
   };
   document.addEventListener('keydown', onEscape);
 
+  function zoomBy(key, d) {
+    if (maxed) return zoomMaxed(d);
+    widenBoards();
+    keepZoom(key, nextZoom(key, d));
+  }
+
   // Zoom buttons of one board, next to its heading.
   function drawZoomButtons(key) {
-    const btn = (cls, title, plus, d) => el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => (maxed ? zoomMaxed(d) : keepZoom(key, nextZoom(key, d))) }, zoomIcon(plus));
+    const btn = (cls, title, plus, d) => el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => zoomBy(key, d) }, zoomIcon(plus));
     return el('div.zoom-box', { 'data-zoom': key }, btn('zoom-out', 'Smaller board', false, -1), btn('zoom-in', 'Bigger board', true, 1));
   }
 

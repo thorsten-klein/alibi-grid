@@ -1337,11 +1337,11 @@ html.eink .campaign-card:hover { transform: none; }
 .game.embed .clues-fab { display: inline-flex; }
 .game.embed .people { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
 @media (orientation: landscape) {
-  /* The board is about as wide as it is high. The clues get the rest of the width. */
+  /* The board is about as wide as it is high. Zoomed in, it is wider (game.js sets --boards). The clues get the rest. */
   .game.embed:not(.maxed) {
     grid-template-rows: auto auto minmax(160px, 1fr) auto;
-    grid-template-columns: minmax(0, calc(100vh - 70px)) minmax(clamp(300px, 28vw, 440px), 1fr);
-    grid-template-columns: minmax(0, calc(100svh - 70px)) minmax(clamp(300px, 28vw, 440px), 1fr);
+    grid-template-columns: minmax(0, max(100vh - 70px, var(--boards))) minmax(clamp(300px, 28vw, 440px), 1fr);
+    grid-template-columns: minmax(0, max(100svh - 70px, var(--boards))) minmax(clamp(300px, 28vw, 440px), 1fr);
   }
   .game.embed:not(.maxed) > .tools { width: 100%; max-width: 440px; }
   .game.embed:not(.maxed) > .side { padding: 2px 2px 80px; } /* the last clue can scroll out from under the button */

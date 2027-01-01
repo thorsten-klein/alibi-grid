@@ -1,13 +1,16 @@
 // Portrait screens: a floating button opens the clues in a dialog.
+// "Embed in screen" is off here (see embed-clues.spec.js for on).
 
 import { test, expect } from './fixtures.js';
-import { caseLink } from './helpers.js';
+import { caseLink, seedStorage } from './helpers.js';
 
 const LINK = caseLink('../fixtures/manor-medium-3.json', 'manor');
 const fab = page => page.locator('.clues-fab');
 const dialog = page => page.locator('#dialog');
 const card = (page, k = 0) => dialog(page).locator('li.person').nth(k);
 const mid = b => [b.x + b.width / 2, b.y + b.height / 2];
+
+test.beforeEach(({ page }) => seedStorage(page, { settings: { embedClues: false } }));
 
 test.describe('portrait', () => {
   test.use({ viewport: { width: 390, height: 800 } });
