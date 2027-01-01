@@ -48,6 +48,22 @@ for (const [name, w, h] of [['desktop', 1280, 600], ['phone on its side', 800, 3
   });
 }
 
+test('the clues get the free width; the board keeps its size', async ({ page }) => {
+  await open(page, 1280, 600);
+  for (const max of [false, true]) {
+    if (max) await page.getByRole('button', { name: 'Maximize board' }).click();
+    const before = await box(page, '.board-frame');
+    await toggleEmbed(page);
+    const board = await box(page, '.board-frame'), clues = await box(page, '.side');
+    expect(Math.abs(board.width - before.width)).toBeLessThan(2);
+    expect(clues.width).toBeGreaterThan(560);
+    // The people are in two columns.
+    const lefts = await side(page).locator('li.person').evaluateAll(all => all.map(e => Math.round(e.getBoundingClientRect().left)));
+    expect(new Set(lefts).size).toBe(2);
+    await toggleEmbed(page); // off again
+  }
+});
+
 test('the clues keep their scroll place when a person is picked', async ({ page }) => {
   await open(page, 1280, 600);
   await toggleEmbed(page);

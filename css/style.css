@@ -1335,14 +1335,20 @@ html.eink .campaign-card:hover { transform: none; }
 /* "Embed in screen" is on: the clues and the button are both there. */
 .game.embed > .side { display: block; }
 .game.embed .clues-fab { display: inline-flex; }
+.game.embed .people { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); align-items: start; }
 @media (orientation: landscape) {
-  .game.embed:not(.maxed) { grid-template-rows: auto auto minmax(160px, 1fr) auto; }
+  /* The board is about as wide as it is high. The clues get the rest of the width. */
+  .game.embed:not(.maxed) {
+    grid-template-rows: auto auto minmax(160px, 1fr) auto;
+    grid-template-columns: minmax(0, calc(100vh - 70px)) minmax(clamp(300px, 28vw, 440px), 1fr);
+    grid-template-columns: minmax(0, calc(100svh - 70px)) minmax(clamp(300px, 28vw, 440px), 1fr);
+  }
+  .game.embed:not(.maxed) > .tools { width: 100%; max-width: 440px; }
   .game.embed:not(.maxed) > .side { padding: 2px 2px 80px; } /* the last clue can scroll out from under the button */
 }
 /* Portrait: no room next to the board, so the clues come right below the tools. */
 @media (orientation: portrait) {
   .game.embed > .more { order: 1; margin-top: 16px; }
-  .game.embed .people { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
 }
 /* Messages always show on screen, left of the button. */
 .game .flash.show {
@@ -1412,7 +1418,9 @@ html.eink .campaign-card:hover { transform: none; }
   .game.maxed .tools { grid-area: 3 / 2; margin: 8px 0 calc(16px + env(safe-area-inset-bottom, 0px)); }
   .game.maxed .tool-box { margin-inline: 0; }
   .game.maxed .tools .submit { margin-right: auto; }
-  /* Embedded clues: between the title and the tools. */
+  /* Embedded clues: between the title and the tools. They get all the width the board does not need. */
+  .game.maxed.embed { grid-template-columns: minmax(0, 100vh) minmax(310px, 1fr); }
+  .game.maxed.embed .tools { width: 100%; max-width: 310px; }
   .game.maxed.embed > .side { display: block; grid-area: 2 / 2; margin-top: 8px; padding: 2px; overflow: auto; contain: size; }
 }
 /* Max mode without that column has no room for embedded clues. */
