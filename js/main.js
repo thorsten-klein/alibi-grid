@@ -3,7 +3,7 @@
 import { CAMPAIGNS } from './levels.js';
 import { THEMES, themeById, themeRules, ruleText, blockingSet, tradeById, GLYPHS } from './themes.js';
 import { loadLevel, saveLevel, levelKey, isClosed, savedLevels, getSetting, setSetting } from './storage.js';
-import { el, decodeData, encodeData, showDialog, icon, logo, difficultyBadge, roomHue, windowLine, sofaPairs, iconRef, zoomIcon, SVG_NS } from './ui.js';
+import { FLOOR_CELLS, floorName, el, decodeData, encodeData, showDialog, icon, logo, difficultyBadge, windowLine, sofaPairs, iconPicture, zoomIcon, SVG_NS } from './ui.js';
 import { makeLevel, SIZES, FACT_KINDS, DIFFICULTY, difficultyIndex } from './generator.js';
 import { encodeLevel, decodeLevel } from './levelCodec.js';
 import { RULES } from './rules.js';
@@ -158,7 +158,18 @@ function thumbFloor(add, theme, level, blocking, stripes) {
     if (c < n - 1 && k !== level.rooms[i + 1]) walls += `M${c + 1} ${r}v1`;
     if (r < n - 1 && k !== level.rooms[i + n]) walls += `M${c} ${r + 1}h1`;
   }
-  for (const [k, d] of floors) add('path', { d, class: k === level.sea ? 'thumb-sea' : 'thumb-room', style: `--rh: ${roomHue(theme, k)}` });
+  // Each room has its painted floor, as on the board. Two rooms can share one.
+  const painted = new Map(); // floor name -> id of its pattern
+  for (const [k, d] of floors) {
+    const name = floorName(theme, level, k);
+    if (!painted.has(name)) {
+      const id = `${stripes}-${name}`;
+      const pat = add('pattern', { id, width: FLOOR_CELLS, height: FLOOR_CELLS, patternUnits: 'userSpaceOnUse' });
+      add('image', { href: `art/floors/small/${name}.webp`, width: FLOOR_CELLS, height: FLOOR_CELLS, parent: pat });
+      painted.set(name, id);
+    }
+    add('path', { d, fill: `url(#${painted.get(name)})`, class: 'thumb-room' });
+  }
   add('path', { d: blocked, fill: `url(#${stripes})` });
   add('path', { d: walls, class: 'thumb-wall' });
   add('rect', { x: 0, y: 0, width: n, height: n, class: 'thumb-frame' });
@@ -182,7 +193,7 @@ function thumbDoorsAndWindows(add, level) {
 
 // An icon with its middle at (x, y).
 function thumbIcon(add, emoji, x, y, size) {
-  add('use', { href: iconRef(emoji), x: x - size / 2, y: y - size / 2, width: size, height: size });
+  add('image', { href: iconPicture(emoji), x: x - size / 2, y: y - size / 2, width: size, height: size });
 }
 
 // Objects on raised white tiles.
@@ -213,21 +224,7 @@ function thumbTags(add, level) {
 }
 
 // A big green tick that covers a whole case card.
-function caseTick() {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 100 100');
-  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-  svg.setAttribute('class', 'case-tick');
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'Solved');
-  for (const cls of ['tick-halo', 'tick-line']) {
-    const line = document.createElementNS(SVG_NS, 'polyline');
-    line.setAttribute('points', '24,54 42,72 78,30');
-    line.setAttribute('class', cls);
-    svg.append(line);
-  }
-  return svg;
-}
+const caseTick = () => el('img.case-tick', { src: 'art/solved.webp', alt: 'Solved', draggable: false });
 
 // Short hash, so each player-made case keeps its own progress.
 function hashText(text) {
@@ -426,12 +423,15 @@ function drawMaker() {
 // How many of these cases are closed.
 const closedCount = (theme, items, saved) => items.filter(([lv]) => isClosed(saved[levelKey(theme.id, lv)])).length;
 
+// The painting of a campaign, like the cover of its box.
+const scene = id => el('img.scene', { loading: 'lazy', src: `art/scenes/${id}.webp`, alt: '', width: 640, height: 320, draggable: false });
+
 function renderHome() {
   const saved = savedLevels();
   document.title = 'Alibi Grid';
   app.replaceChildren(
     el('header.hero', {},
-      logo('.hero-logo', true),
+      logo('.hero-logo'),
       el('h1', {}, 'Alibi Grid'),
       el('p.lede', {}, 'Logic murder mysteries. Place every suspect. Find the one who was alone with the victim.'),
       el('button.btn', { onclick: showHelp }, 'How to play')),
@@ -439,6 +439,7 @@ function renderHome() {
       THEMES.map(theme => {
         const levels = CAMPAIGNS.find(c => c.theme === theme.id).levels;
         return el('a.campaign-card', { href: `#/c/${theme.id}`, style: { '--h': theme.hue } },
+          scene(theme.id),
           el('span.campaign-icon', { 'aria-hidden': 'true' }, theme.icon),
           el('span.campaign-text', {},
             el('strong', {}, theme.title),
@@ -455,6 +456,7 @@ function renderHome() {
       }),
       // Opens the screen for player-made cases.
       el('a.campaign-card.custom-card', { href: '#/make', style: { '--h': 35 } },
+        scene('custom'),
         el('span.campaign-icon', { 'aria-hidden': 'true' }, '🛠️'),
         el('span.campaign-text', {},
           el('strong', {}, 'Custom level…'),
@@ -623,6 +625,7 @@ function renderCampaign(theme) {
       el('a.topbar-title', { href: '#/', title: 'Main page' }, logo('.bar-logo'), 'Alibi Grid'),
       caseZoom(groups)),
     el('header.campaign-head', { style: { '--h': theme.hue } },
+      scene(theme.id),
       el('span.campaign-icon.big', { 'aria-hidden': 'true' }, theme.icon),
       el('div', {}, el('h1', {}, theme.title), el('p.lede', {}, theme.tagline))),
     ruleList(theme),

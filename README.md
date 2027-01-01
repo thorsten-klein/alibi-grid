@@ -2,6 +2,15 @@
 
 Logic murder mysteries on a grid. Static site, plain JavaScript and CSS. No build step.
 
+It looks like a real board game: a wooden table, a board with painted floors, wooden pawns and paper cards.
+All pictures are in `art/`:
+
+| Folder | Pictures |
+| --- | --- |
+| `icons/` | One per emoji in the code. The name is its code points, see `js/icons.js`. |
+| `floors/` | Ten floors in three color moods each, and the sea. `small/` is for the case cards. |
+| `scenes/` | The painting of each campaign. |
+
 ## Rules
 
 - Each row and each column holds exactly one person.
@@ -108,7 +117,7 @@ Same words everywhere (on a touch screen, tap instead of click):
 - Portrait and narrow screens show only the board. The "Clues" button at the bottom right opens the special rules and the people with their clues.
   Pick a person or drag one out, and the board comes back.
 - E-book readers (PocketBook, Kindle, Kobo, Tolino) show no animations.
-- All icons are our own SVGs (`js/icons.js`), so no emoji font is needed. A new emoji in the code needs a picture there.
+- All icons are our own painted pictures (`art/icons/`, listed in `js/icons.js`), so no emoji font is needed. A new emoji in the code needs a picture there.
 - **Custom level…** (card on the home screen): pick the board size, difficulty, special rules and case facts, then Generate.
   "Import from other game" copies the rules from another case link.
   The case lives in its link, so you can share it.
@@ -202,7 +211,7 @@ unit tests (16 shards) and browser tests (4 shards) in parallel, then one job th
 | `js/generator.js` | Level generator (used by `tools/generate.mjs` and the case maker) |
 | `js/themes.js` | Campaign themes: rooms, cast, objects, clue text |
 | `js/levelCodec.js` | Compact level format |
-| `js/icons.js` | Our own SVG icons |
+| `js/icons.js` | List of our painted icons |
 | `js/qr.js` | Makes the QR code of a share link |
 | `js/ui.js` | Small page helpers: elements, dialogs, icons |
 | `js/storage.js` | Progress in `localStorage` |
