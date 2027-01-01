@@ -7,7 +7,7 @@ import { clueState, murdererOf, victimIndex, factCells, CELL_FACTS, featureCells
 import { deduce, caseScore } from './hints.js';
 import { loadLevel, saveLevel, levelKey, isClosed, getSetting, setSetting } from './storage.js';
 import { qrCode } from './qr.js';
-import { el, showDialog, personColor, roomHue, icon, copyText, encodeData, logo, difficultyBadge, windowLine, sofaPairs, SVG_NS, zoomIcon } from './ui.js';
+import { floorStyle, el, showDialog, personColor, roomHue, icon, copyText, encodeData, logo, difficultyBadge, windowLine, sofaPairs, SVG_NS, zoomIcon } from './ui.js';
 
 export function showHelp() {
   return showDialog({
@@ -748,7 +748,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
     const roomBtns = roomIds.map(k => el('button.note-pick.room-pick', {
       type: 'button', 'aria-pressed': String(k === room), style: { '--rh': roomHue(theme, k) },
       onclick: e => { room = k; roomBtns.forEach(x => x.setAttribute('aria-pressed', String(x === e.currentTarget))); ready(); },
-    }, el('span.swatch', { 'aria-hidden': 'true' }, el(`span.floor.floor-${floorOf(k)}`)), el('span.note-name', {}, level.roomNames[k])));
+    }, el('span.swatch', { 'aria-hidden': 'true' }, el('span.floor', { style: floorStyle(theme, level, k) })), el('span.note-name', {}, level.roomNames[k])));
     const whoBtns = suspects.map(p => el('button.note-pick', {
       type: 'button', 'aria-pressed': String(p === who),
       onclick: e => { who = p; whoBtns.forEach(x => x.setAttribute('aria-pressed', String(x === e.currentTarget))); ready(); },
@@ -1427,9 +1427,6 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
     return bad;
   }
 
-  const FLOORS = theme.floors; // every theme has its floor patterns
-  const floorOf = k => FLOORS[k % FLOORS.length];
-
   // Small tokens for up to 4 noted people, else a color wheel.
   // People who can not be there show greyed out with a red cross.
   function noteNodes(noteKey) {
@@ -1519,8 +1516,6 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
   // Static look of each cell: walls, floor, room label, object, mark.
   const firstCell = new Map();
   level.rooms.forEach((k, i) => { if (!firstCell.has(k)) firstCell.set(k, i); });
-  // Floor pattern class of room k.
-  const floorClass = k => (k === level.sea ? 'floor-sea' : `floor-${floorOf(k)}`);
   // Classes of cell i: walls to other rooms, blocked, sea.
   function cellClasses(i) {
     const r = Math.floor(i / n), c = i % n, k = level.rooms[i];
@@ -1548,7 +1543,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
     for (let x = 0; x < w; x++) labeled.add(i + x);
     const name = `${level.roomNames[k]}, ${colName(c)}${r + 1}` +
       (obj ? `, ${theme.objects[obj].name}` : '') + (tag ? `, ${tag.name}` : '');
-    return { cls: cellClasses(i), name, w, obj, tag, k, floor: floorClass(k) };
+    return { cls: cellClasses(i), name, w, obj, tag, k };
   });
   for (const i of labeled) baseCells[i].cls.push('labeled');
 
@@ -1558,8 +1553,8 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
   function baseParts(i) {
     const b = baseCells[i];
     return [
-      // The floor pattern sits in its own blurred layer under everything else.
-      el(`span.floor.${b.floor}`, { 'aria-hidden': 'true' }),
+      // The painted floor sits in its own layer under everything else.
+      el('span.floor', { 'aria-hidden': 'true', style: floorStyle(theme, level, b.k, i) }),
       b.w ? el('span.room-label', { 'aria-hidden': 'true', style: { '--w': b.w } },
         el('span', {}, roomTitle(b.k))) : null,
       b.obj && pairOf.get(i) !== 'skip' ? objectIcon(b.obj, pairOf.get(i)) : null,
@@ -2074,7 +2069,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       el(`button.chip${state.highlight?.kind === 'room' && state.highlight.v === k ? '.on' : ''}${k === level.sea ? '.sea' : ''}`,
         { type: 'button', style: { '--rh': roomHue(theme, k) }, onclick: () => setHighlight({ kind: 'room', v: k }) },
         el(`span.swatch${k === level.sea ? '.sea' : ''}`, { 'aria-hidden': 'true' },
-          el(`span.floor.${floorClass(k)}`)),
+          el('span.floor', { style: floorStyle(theme, level, k) })),
         roomTitle(k))));
   }
 

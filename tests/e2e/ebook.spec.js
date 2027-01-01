@@ -56,11 +56,11 @@ test.describe('e-book reader', () => {
 test('a campaign draws its pictures only near the screen, with our own icons', async ({ page }) => {
   await page.goto('/index.html#/c/manor');
   const thumbs = page.locator('.case-thumb');
-  await expect(thumbs.first().locator('use').first()).toBeAttached();
+  await expect(thumbs.first().locator('image').first()).toBeAttached();
   await expect(thumbs.last().locator('*')).toHaveCount(0);
   await thumbs.last().scrollIntoViewIfNeeded();
   await expect(thumbs.last().locator('.thumb-frame')).toBeAttached();
-  await expect(page.locator('.campaign-icon .emoji-icon use')).toHaveAttribute('href', /^#art-/);
+  await expect(page.locator('.campaign-icon .emoji-icon')).toHaveAttribute('src', /^art\/icons\/[\da-f-]+\.webp$/);
   await expect(page.locator('#app')).not.toContainText(/\p{Emoji_Presentation}/u);
 });
 

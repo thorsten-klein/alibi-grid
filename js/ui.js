@@ -1,7 +1,7 @@
 // Small DOM helpers.
 
 import { DIFFICULTY, difficultyIndex } from './generator.js';
-import { ICON_ART, ICON_SHADES, iconKey, splitIcons } from './icons.js';
+import { iconFile, iconKey, splitIcons } from './icons.js';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -19,41 +19,14 @@ function setProp(node, k, v) {
   else node.setAttribute(k, v);
 }
 
-// Each picture is in the page once, as a <symbol> in a hidden svg. All places reuse it.
-let art = null;
-const artIds = new Map(); // icon key -> '#id' of its symbol
-// The link to the picture of an emoji. Adds the picture on its first use.
-export function iconRef(emoji) {
-  const key = iconKey(emoji);
-  if (!artIds.has(key)) {
-    if (!art) {
-      art = document.createElementNS(SVG_NS, 'svg');
-      art.setAttribute('class', 'icon-art');
-      art.setAttribute('aria-hidden', 'true');
-      art.innerHTML = `<defs>${ICON_SHADES}</defs>`;
-      document.body.append(art);
-    }
-    const symbol = document.createElementNS(SVG_NS, 'symbol');
-    symbol.id = `art-${artIds.size}`;
-    for (const [k, v] of Object.entries({
-      viewBox: '0 0 24 24', fill: 'none', stroke: '#33271f', 'stroke-width': 0.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
-    })) symbol.setAttribute(k, v);
-    symbol.innerHTML = ICON_ART[key];
-    art.append(symbol);
-    artIds.set(key, `#${symbol.id}`);
-  }
-  return artIds.get(key);
-}
+// The picture file of an emoji.
+export const iconPicture = emoji => iconFile(iconKey(emoji));
 
 // Our own picture for an emoji, as big as the text around it.
 function emojiIcon(key) {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('class', 'emoji-icon');
-  svg.setAttribute('aria-hidden', 'true');
-  const use = document.createElementNS(SVG_NS, 'use');
-  use.setAttribute('href', iconRef(key));
-  svg.append(use);
-  return svg;
+  const img = document.createElement('img');
+  Object.assign(img, { className: 'emoji-icon', src: iconFile(key), alt: '', draggable: false });
+  return img;
 }
 
 // Children for el(): emojis in a text become pictures.
@@ -207,30 +180,27 @@ export function decodeData(text) {
   } catch { return null; }
 }
 
-// App logo: a magnifying glass (handle to the left) with a puzzle piece in the lens.
-const LOGO = `<svg viewBox="0 0 64 64" role="img" aria-label="Alibi Grid logo">
-  <g class="lg-glass">
-    <path class="lg-handle" d="M22.5 41.5 6 58"/>
-    <circle class="lg-lens" cx="38" cy="26" r="21"/>
-    <circle class="lg-shine" cx="38" cy="26" r="16.5"/>
-  </g>
-  <path class="lg-piece" transform="translate(12 0)" d="M14.5 14.5H21.4a4.6 4.6 0 1 1 9.2 0H37.5V21.4a4.6 4.6 0 1 1 0 9.2V37.5H30.6a4.6 4.6 0 1 0-9.2 0H14.5V30.6a4.6 4.6 0 1 0 0-9.2Z"/>
-</svg>`;
+// App logo: a magnifying glass with a puzzle piece in the lens.
+export function logo(cls) {
+  return el(`span.logo${cls}`, { 'aria-hidden': 'true' }, el('img', { src: 'art/logo.webp', alt: '', draggable: false }));
+}
 
-// White sparkles on the glass frame and lens: [x, y, size, delay in s].
-// They sit in their own group with the same motion as the glass,
-// drawn above the puzzle piece.
-const SPARKLES = [[51.5, 9.9, 6, 0], [18.3, 33.2, 4.5, 0.5], [45.2, 45.7, 3.8, 1], [30.8, 6.3, 3.4, 1.35], [29.5, 15.5, 3.6, 0.25], [47, 34, 3, 0.8], [45.5, 15, 2.4, 1.15]];
-const star = ([x, y, r, d]) => `<path class="lg-spark" style="animation-delay:${d}s" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z"/>`;
-
-// `roomy` adds space and sparkles around it, so the moving glass is never cut off.
-export function logo(cls, roomy = false) {
-  const span = el(`span.logo${cls}`, { 'aria-hidden': 'true' });
-  span.innerHTML = roomy
-    ? LOGO.replace('viewBox="0 0 64 64"', 'viewBox="-12 -12 88 88"')
-      .replace('</svg>', `<g class="lg-glass lg-sparks">${SPARKLES.map(star).join('')}</g></svg>`)
-    : LOGO;
-  return span;
+// The floor picture of room k. Each theme has a few floors, and each floor has three color moods.
+// Rooms side by side get different moods, and so do cases of another size.
+const MOODS = 3;
+export function floorName(theme, level, k) {
+  if (k === level.sea) return 'sea-0';
+  const { floors } = theme;
+  return `${floors[k % floors.length]}-${(k + Math.floor(k / floors.length) + level.size + theme.hue) % MOODS}`;
+}
+// Cells that one floor picture covers.
+export const FLOOR_CELLS = 6;
+// The floor of cell i (of a small sample without i). Cells side by side show one big picture.
+export function floorStyle(theme, level, k, i = 0) {
+  return {
+    'background-image': `linear-gradient(var(--veil), var(--veil)), url("art/floors/${floorName(theme, level, k)}.webp")`,
+    'background-position': `0 0, calc(var(--cell, 40px) * ${-(i % level.size)}) calc(var(--cell, 40px) * ${-Math.floor(i / level.size)})`,
+  };
 }
 
 // A colored badge for how hard a case is. The tooltip gives the exact number of tries.
