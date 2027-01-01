@@ -11566,6 +11566,7 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
     pulseHidden: false, // also blink cells whose dot is hidden (crossed, taken, placed elsewhere)
     split: false, // two boards: floor plan on top, placing board below
     showNots: false, // the whole "can't be here" feature: dots, dialog parts and hints
+    embedClues: true, // the clues are always on screen, not only in the dialog
   };
   const assists = Object.fromEntries(Object.entries(OPTION_DEFAULTS).map(([k, v]) => [k, getSetting(k, v)]));
 
@@ -12569,7 +12570,12 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
     return ZOOMS.find(z => z > zooms[key] + 0.01 && z <= widthZoom(key));
   }
 
+  // Embedded clues take the width the boards do not need (see --boards in the CSS).
+  // To measure, the boards first get all the width they can have.
+  const widenBoards = () => gameBox.style.setProperty('--boards', '100vw');
+
   function fitBoards() {
+    widenBoards();
     const story = app.querySelector('.story');
     story.hidden = false;
     const fits = sizeBoards();
@@ -12580,10 +12586,12 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
       sizeBoards();
       if (fits && zooms.zoom <= size * 1.01) { story.hidden = false; sizeBoards(); }
     }
-    // The clues column would have to scroll: show the Clues button instead.
+    const widths = Object.keys(zooms).filter(frameOf).map(key => frameOf(key).getBoundingClientRect().width);
+    gameBox.style.setProperty('--boards', `${Math.ceil(Math.max(...widths)) + 1}px`);
+    // The clues column would have to scroll: show the Clues button instead. Embedded clues may scroll.
     const side = app.querySelector('.side');
     gameBox.classList.remove('tight');
-    gameBox.classList.toggle('tight', side.scrollHeight > side.clientHeight);
+    gameBox.classList.toggle('tight', !assists.embedClues && side.scrollHeight > side.clientHeight);
   }
 
   // Size all boards: 'max' ones fill the screen, the others keep their step if it fits.
@@ -12694,9 +12702,15 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
   };
   document.addEventListener('keydown', onEscape);
 
+  function zoomBy(key, d) {
+    if (maxed) return zoomMaxed(d);
+    widenBoards();
+    keepZoom(key, nextZoom(key, d));
+  }
+
   // Zoom buttons of one board, next to its heading.
   function drawZoomButtons(key) {
-    const btn = (cls, title, plus, d) => el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => (maxed ? zoomMaxed(d) : keepZoom(key, nextZoom(key, d))) }, zoomIcon(plus));
+    const btn = (cls, title, plus, d) => el(`button.${cls}`, { type: 'button', title, 'aria-label': title, onclick: () => zoomBy(key, d) }, zoomIcon(plus));
     return el('div.zoom-box', { 'data-zoom': key }, btn('zoom-out', 'Smaller board', false, -1), btn('zoom-in', 'Bigger board', true, 1));
   }
 
@@ -13523,6 +13537,21 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
     ];
   }
 
+  // Next to the heading of the clues dialog: keep the clues on screen, or stop that.
+  function embedSwitch() {
+    return el('label.switch.embed-clues', { title: 'Always show the clues with the board' },
+      el('input', {
+        type: 'checkbox', role: 'switch', checked: assists.embedClues,
+        onchange: e => {
+          assists.embedClues = e.target.checked;
+          setSetting('embedClues', assists.embedClues);
+          draw();
+          setTimeout(closeClues, 250); // first let the slider move
+        },
+      }),
+      el('span', {}, 'Embed in screen'));
+  }
+
   async function openClues() {
     const dlg = document.getElementById('dialog');
     // Choosing a person or a link shows something on the board: close the dialog.
@@ -13537,7 +13566,7 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
       onkeydown: e => { if (e.target.closest('.person-head') && (e.key === 'Enter' || e.key === ' ')) leave(); },
     }, cluesParts());
     const keepTop = () => { cluesTop = dlg.scrollTop; };
-    cluesClosed = showDialog({ title: 'Clues', body, buttons: [{ label: 'Close', value: true, primary: true }] });
+    cluesClosed = showDialog({ title: 'Clues', body: [embedSwitch(), body], buttons: [{ label: 'Close', value: true, primary: true }] });
     dlg.classList.add('clues-dialog');
     if (maxed || isLandscape()) {
       // Max mode and landscape: a big dialog with two columns. Make the text smaller until all fits (70% at most).
@@ -13610,6 +13639,7 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
   function draw() {
     const scrollY = window.scrollY;
     const { scrollLeft = 0, scrollTop = 0 } = maxScroll() || {};
+    const sideTop = app.querySelector('.side')?.scrollTop ?? 0;
     inBar = !maxed && isLandscape();
     app.replaceChildren(
       el(`nav.topbar${inBar ? '.with-case' : ''}`, { inert: !!maxed },
@@ -13622,7 +13652,7 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
         el('button.btn', { type: 'button', onclick: reset, title: 'Reset or new board', 'aria-label': 'Reset' }, icon('reset'), el('span.btn-text', {}, 'Reset …')),
         submitButton(),
         fullscreenButton()),
-      el(`div.game${maxed ? '.maxed' : ''}`, { style: { '--h': theme.hue, '--n': n, '--sel': state.selected === null ? 'transparent' : color(state.selected) } },
+      el(`div.game${maxed ? '.maxed' : ''}${assists.embedClues ? '.embed' : ''}`, { style: { '--h': theme.hue, '--n': n, '--sel': state.selected === null ? 'transparent' : color(state.selected) } },
         caseHead(),
         el('section.board-side', {},
           // Split view: the floor plan only shows who stands where; all work happens on the placing board.
@@ -13643,11 +13673,13 @@ function renderGame(app, theme, campaign, index, shared = null, custom = null) {
         el('div.flash', { role: 'status' }),
         el('section.side', {}, cluesParts()),
         // Instead of the column above: portrait, narrow screens, max mode, or when it would have to scroll (see CSS).
+        // With embedded clues both are there.
         el('button.btn.primary.clues-fab', { type: 'button', onclick: openClues }, '📜 Clues')),
     );
     gameBox = app.querySelector('.game');
     if (maxed) fitMaxed(); else fitBoards();
     maxScroll()?.scrollTo(scrollLeft, scrollTop);
+    app.querySelector('.side').scrollTop = sideTop;
     window.scrollTo(0, scrollY);
   }
 
