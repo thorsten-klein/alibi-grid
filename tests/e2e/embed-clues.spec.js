@@ -6,7 +6,7 @@ import { caseLink } from './helpers.js';
 const LINK = caseLink('../fixtures/manor-medium-3.json', 'manor');
 const fab = page => page.locator('.clues-fab');
 const side = page => page.locator('.side');
-const embed = page => page.locator('#dialog').getByRole('button', { name: 'Embed in screen' });
+const embed = page => page.locator('#dialog').getByRole('switch', { name: 'Embed in screen' });
 const box = (page, q) => page.locator(q).first().boundingBox();
 
 async function open(page, width, height) {
@@ -25,11 +25,11 @@ for (const [name, w, h] of [['desktop', 1280, 600], ['phone on its side', 800, 3
   test(`landscape: the clues are next to the board: ${name}`, async ({ page }) => {
     await open(page, w, h);
     await fab(page).click();
-    await expect(embed(page)).toHaveAttribute('aria-pressed', 'false');
-    // The button is next to the heading.
-    const head = await box(page, '#dialog h2'), button = await embed(page).boundingBox();
-    expect(button.x).toBeGreaterThanOrEqual(head.x + head.width);
-    expect(button.y).toBeLessThan(head.y + head.height);
+    await expect(embed(page)).not.toBeChecked();
+    // The slider is next to the heading.
+    const head = await box(page, '#dialog h2'), slider = await embed(page).boundingBox();
+    expect(slider.x).toBeGreaterThanOrEqual(head.x + head.width);
+    expect(slider.y).toBeLessThan(head.y + head.height);
     await embed(page).click();
     await expect(side(page)).toBeVisible();
     await expect(fab(page)).toBeInViewport();
@@ -41,7 +41,7 @@ for (const [name, w, h] of [['desktop', 1280, 600], ['phone on its side', 800, 3
     await expect(side(page)).toBeVisible();
     // Off again.
     await fab(page).click();
-    await expect(embed(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(embed(page)).toBeChecked();
     await embed(page).click();
     await expect(side(page)).toBeHidden();
     await expect(fab(page)).toBeInViewport();

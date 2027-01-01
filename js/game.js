@@ -2218,16 +2218,18 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
   }
 
   // Next to the heading of the clues dialog: keep the clues on screen, or stop that.
-  function embedButton() {
-    return el('button.btn.small.embed-clues', {
-      type: 'button', 'aria-pressed': String(assists.embedClues), title: 'Always show the clues with the board',
-      onclick: () => {
-        assists.embedClues = !assists.embedClues;
-        setSetting('embedClues', assists.embedClues);
-        void closeClues();
-        draw();
-      },
-    }, 'Embed in screen');
+  function embedSwitch() {
+    return el('label.switch.embed-clues', { title: 'Always show the clues with the board' },
+      el('input', {
+        type: 'checkbox', role: 'switch', checked: assists.embedClues,
+        onchange: e => {
+          assists.embedClues = e.target.checked;
+          setSetting('embedClues', assists.embedClues);
+          draw();
+          setTimeout(closeClues, 250); // first let the slider move
+        },
+      }),
+      el('span', {}, 'Embed in screen'));
   }
 
   async function openClues() {
@@ -2244,7 +2246,7 @@ export function renderGame(app, theme, campaign, index, shared = null, custom = 
       onkeydown: e => { if (e.target.closest('.person-head') && (e.key === 'Enter' || e.key === ' ')) leave(); },
     }, cluesParts());
     const keepTop = () => { cluesTop = dlg.scrollTop; };
-    cluesClosed = showDialog({ title: 'Clues', body: [embedButton(), body], buttons: [{ label: 'Close', value: true, primary: true }] });
+    cluesClosed = showDialog({ title: 'Clues', body: [embedSwitch(), body], buttons: [{ label: 'Close', value: true, primary: true }] });
     dlg.classList.add('clues-dialog');
     if (maxed || isLandscape()) {
       // Max mode and landscape: a big dialog with two columns. Make the text smaller until all fits (70% at most).
