@@ -116,6 +116,8 @@ Same words everywhere (on a touch screen, tap instead of click):
   Zoom in there to scroll around the board. Press the button again (or Escape) to go back.
 - Portrait and narrow screens show only the board. The "Clues" button at the bottom right opens the special rules and the people with their clues.
   Pick a person or drag one out, and the board comes back.
+- "Embed in screen" in the clues dialog keeps the clues on screen: next to the board in landscape, below the tools in portrait.
+  The "Clues" button stays. Press "Embed in screen" again to turn it off. Max mode shows them only in landscape.
 - E-book readers (PocketBook, Kindle, Kobo, Tolino) show no animations.
 - All icons are our own painted pictures (`art/icons/`, listed in `js/icons.js`), so no emoji font is needed. A new emoji in the code needs a picture there.
 - **Custom level…** (card on the home screen): pick the board size, difficulty, special rules and case facts, then Generate.
